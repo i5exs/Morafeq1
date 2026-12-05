@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>مُرافق | MORAFEQ — رفيق ضيف الرحمن</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="مُرافق" />
+  <meta name="theme-color" content="#065F46" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="manifest" href="manifest.json" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -2157,6 +2163,11 @@
         var sc = document.getElementById('screen-container');
         if (sc) sc.innerHTML = '<div style="padding:24px;text-align:center;color:#991b1b"><h3>حدث خطأ</h3><pre style="font-size:12px">' + (err && err.message ? err.message : err) + '</pre></div>';
       }
+    }
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
     }
     if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', safeInit);
     else safeInit();
