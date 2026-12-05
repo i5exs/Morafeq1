@@ -1,0 +1,2165 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>مُرافق | MORAFEQ — رفيق ضيف الرحمن</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --emerald-primary: #065F46;
+      --emerald-mid: #047857;
+      --emerald-soft: #ECFDF5;
+      --beige-bg: #F7F3EB;
+      --beige-card: #EFE7D8;
+      --gold-accent: #C8A24A;
+      --bg-main: #FFFFFF;
+      --text-main: #1F2937;
+      --text-muted: #4B5563;
+      --border-soft: #E5E0D5;
+      --font-scale: 1;
+    }
+
+    html[data-font-scale="large"] { --font-scale: 1.15; }
+    html[data-font-scale="xlarge"] { --font-scale: 1.3; }
+
+    html[data-contrast="high"] {
+      --emerald-primary: #004D36;
+      --emerald-mid: #006B4B;
+      --emerald-soft: #111827;
+      --beige-bg: #0F172A;
+      --beige-card: #1E293B;
+      --gold-accent: #FACC15;
+      --bg-main: #000000;
+      --text-main: #FFFFFF;
+      --text-muted: #E5E7EB;
+      --border-soft: #FACC15;
+    }
+
+    body {
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      background-color: var(--beige-bg);
+      color: var(--text-main);
+      font-size: calc(15px * var(--font-scale));
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .app-shell {
+      background-color: var(--bg-main);
+      min-height: 100vh;
+      max-width: 480px;
+      margin: 0 auto;
+      position: relative;
+      box-shadow: 0 20px 50px rgba(6, 95, 70, 0.12);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-beige {
+      background-color: var(--beige-bg);
+      border: 1px solid var(--border-soft);
+    }
+
+    html[data-contrast="high"] .bg-white {
+      background-color: #0B0F19 !important;
+      color: #FFFFFF !important;
+      border-color: #FACC15 !important;
+    }
+    html[data-contrast="high"] .text-gray-600,
+    html[data-contrast="high"] .text-gray-500,
+    html[data-contrast="high"] .text-gray-700 {
+      color: #E5E7EB !important;
+    }
+
+    .btn-primary {
+      background-color: var(--emerald-primary);
+      color: #FFFFFF;
+      transition: transform 0.15s ease, background-color 0.2s ease;
+    }
+    .btn-primary:hover { background-color: var(--emerald-mid); }
+    .btn-primary:active { transform: scale(0.98); }
+
+    .map-box {
+      height: 290px;
+      width: 100%;
+      border-radius: 1rem;
+      overflow: hidden;
+      z-index: 1;
+      border: 1px solid var(--border-soft);
+      position: relative;
+      background: #EFE7D8;
+    }
+
+    .nav-map-box {
+      height: 250px;
+      width: 100%;
+      border-radius: 1rem;
+      overflow: hidden;
+      z-index: 1;
+      border: 1px solid var(--border-soft);
+      position: relative;
+      background: #EFE7D8;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(200, 162, 74, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 12px rgba(200, 162, 74, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(200, 162, 74, 0); }
+    }
+    .pulse-gold { animation: pulseRing 2s infinite; }
+
+    @keyframes flashVisual {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(234, 179, 8, 0); }
+      50% { box-shadow: 0 0 0 6px rgba(234, 179, 8, 0.85); }
+    }
+    .visual-alert-flash { animation: flashVisual 0.8s ease-in-out 2; }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-thumb { background: rgba(6, 95, 70, 0.25); border-radius: 999px; }
+
+    .ar-backdrop {
+      background: linear-gradient(180deg, rgba(15,23,42,0.85) 0%, rgba(6,95,70,0.45) 55%, rgba(247,243,235,0.25) 100%),
+                  repeating-linear-gradient(90deg, rgba(255,255,255,0.04) 0px, rgba(255,255,255,0.04) 1px, transparent 1px, transparent 48px),
+                  repeating-linear-gradient(0deg, rgba(255,255,255,0.04) 0px, rgba(255,255,255,0.04) 1px, transparent 1px, transparent 48px);
+      background-color: #111827;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <div id="toast-container" class="fixed top-3 left-1/2 -translate-x-1/2 z-[9999] w-[92%] max-w-[440px] pointer-events-none space-y-2"></div>
+
+    <div id="modal-overlay" class="hidden fixed inset-0 bg-black/60 z-[9998] flex items-center justify-center p-4">
+      <div id="modal-content" class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-[#E5E0D5]"></div>
+    </div>
+
+    <main id="screen-container" class="flex-1 flex flex-col pb-20 overflow-y-auto"></main>
+
+    <nav id="bottom-nav" class="hidden fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] bg-white border-t border-[#E5E0D5] px-1.5 py-2 z-[900] flex justify-around items-center shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
+      <button data-nav="home" class="nav-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[11px] font-semibold">
+        <i data-lucide="home" class="w-5 h-5"></i>
+        <span data-i18n="nav_home">الرئيسية</span>
+      </button>
+      <button data-nav="routes" class="nav-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[11px] font-semibold">
+        <i data-lucide="route" class="w-5 h-5"></i>
+        <span data-i18n="nav_routes">المسارات</span>
+      </button>
+      <button data-nav="services" class="nav-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[11px] font-semibold">
+        <i data-lucide="map-pin" class="w-5 h-5"></i>
+        <span data-i18n="nav_services">المرافق</span>
+      </button>
+      <button data-nav="assistant" class="nav-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[11px] font-semibold">
+        <i data-lucide="sparkles" class="w-5 h-5"></i>
+        <span data-i18n="nav_assistant">مرافقك</span>
+      </button>
+      <button data-nav="companion" class="nav-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[11px] font-semibold">
+        <i data-lucide="users" class="w-5 h-5"></i>
+        <span data-i18n="nav_companion">العائلة</span>
+      </button>
+      <button data-nav="settings" class="nav-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[11px] font-semibold">
+        <i data-lucide="settings" class="w-5 h-5"></i>
+        <span data-i18n="nav_settings">الإعدادات</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. COMPREHENSIVE 8-LANGUAGE LOCALIZATION (AR, EN, UR, ID, TR, FR, MS, BN)
+    // =========================================================
+    const LANG_LIST = [
+      { code: 'ar', label: 'العربية' },
+      { code: 'en', label: 'English' },
+      { code: 'ur', label: 'اردو' },
+      { code: 'id', label: 'Indonesia' },
+      { code: 'tr', label: 'Türkçe' },
+      { code: 'fr', label: 'Français' },
+      { code: 'ms', label: 'Melayu' },
+      { code: 'bn', label: 'বাংলা' }
+    ];
+
+    const I18N = {
+      ar: {
+        dir: 'rtl',
+        appName: 'مُرافق', appSub: 'MORAFEQ',
+        hackathonBadge: 'هاكاثون تجربة ضيف الرحمن الرقمية',
+        tagline: 'رفيق ضيف الرحمن، من الوصول إلى الاطمئنان',
+        splashPhrase: 'رفيقك في كل خطوة',
+        startJourney: 'ابدأ رحلتك',
+        selectLang: 'اختر اللغة',
+        nav_home: 'الرئيسية', nav_routes: 'المسارات', nav_services: 'المرافق', nav_assistant: 'مرافقك', nav_companion: 'العائلة', nav_settings: 'الإعدادات',
+        stepOf: 'الخطوة', ofWord: 'من',
+        onboard1Title: 'أولاً: تحديد فئة المستخدم', onboard1Sub: 'يمكنك اختيار أكثر من فئة لتخصيص المسارات والإرشاد.',
+        onboard2Title: 'ثانياً: تحديد الاحتياجات', onboard2Sub: 'اختر احتياجاً واحداً أو أكثر لبناء المسار المريح.',
+        onboard3Title: 'ثالثاً: تخصيص تجربة الاستخدام', onboard3Sub: 'تُحفظ التفضيلات وتُطبق تلقائياً في كل مرة.',
+        nameOptional: 'الاسم (اختياري للترحيب)', namePlaceholder: 'مثال: أبو عبدالله',
+        fontSize: 'حجم الخط', fontNormal: 'عادي', fontLarge: 'كبير', fontXLarge: 'كبير جداً',
+        guidancePref: 'طريقة الإرشاد المفضلة', modeVoice: 'صوتي', modeVisual: 'مرئي', modeBoth: 'مدمج',
+        volumeLabel: 'مستوى الصوت', vibrationLabel: 'التنبيهات الاهتزازية', contrastLabel: 'تباين الألوان العالي',
+        prevBtn: 'السابق', nextBtn: 'التالي', saveStartBtn: 'حفظ والبدء',
+        welcomeGuest: 'أهلاً بك،', defaultGuestName: 'ضيف الرحمن',
+        activeProfile: 'التخصيص النشط:', editBtn: 'تعديل',
+        searchPlaceholder: 'ابحث عن وجهة أو مرفق (المسجد الحرام، مصعد، فندق...)',
+        locateMe: 'حدد موقعي', startNav: 'ابدأ التنقل',
+        currentLocLabel: 'موقعك الحالي', offlineMapsBtn: 'الخرائط المحفوظة',
+        popularDest: 'الوجهات الشائعة', viewOnMap: 'عرض على الخريطة',
+        nearbyServices: 'الخدمات القريبة', exploreAll: 'استكشاف الكل',
+        offlineReady: 'الخرائط المحفوظة جاهزة', offlineActive: 'وضع عدم الاتصال نشط',
+        wheelchairTag: 'مهيأ للكرسي المتحرك', restPointsTag: 'نقاط استراحة:',
+        routesTitle: 'المسارات الذكية المقترحة', toWord: 'إلى:',
+        map3D: 'خريطة 3D', map2D: 'خريطة 2D', drag3DHint: 'اسحب لتدوير الخريطة 3D', reset3DBtn: 'إعادة ضبط 3D', elderlyModeOn: 'الوضع المبسط لكبار السن', elderlyModeOff: 'الوضع الكامل', goHaramBig: 'الذهاب إلى المسجد الحرام', goHotelBig: 'العودة إلى الفندق', callFamilyBig: 'إرسال موقعي للعائلة', talkAssistantBig: 'تحدث مع مرافقك',
+        fastestRoute: 'المسار الأسرع', shortestRoute: 'المسار الأقصر', comfortableRoute: 'المسار المريح',
+        badgeBest: 'الأنسب لملفك', badgeFast: 'الأقل وقتًا', badgeShort: 'الأقصر مسافة',
+        selectThisRoute: 'اختيار هذا المسار', distance: 'المسافة', estTime: 'الوقت', mobilityEase: 'سهولة الحركة',
+        whyRecommended: 'سبب الاقتراح',
+        dataDisclaimer: 'ملاحظة موثوقية: الإحداثيات وبوابات الكراسي المتحركة مبنية على بيانات مرجعية، بينما حالة الازدحام الآنية بيانات تجريبية.',
+        arLiveCam: 'كاميرا الواقع المعزز (حية)', arSimNotice: 'نموذج تفاعلي توضيحي — اضغط فتح الكاميرا لتفعيل العدسة الحية.',
+        openCamBtn: 'فتح الكاميرا الحية', retryCamBtn: 'إعادة فتح الكاميرا',
+        nextStep: 'الخطوة التالية', startSim: 'تشغيل المحاكاة', pauseSim: 'إيقاف مؤقت',
+        remainingDist: 'المسافة المتبقية', listenBtn: 'استماع',
+        servicesTitle: 'الخدمات والمرافق القريبة', servicesSub: 'خريطة 3D/2D للمرافق المهيأة (بيانات مرجعية وتجريبية)',
+        suitableOnlyLabel: 'عرض المرافق المهيأة لملفي الشخصي فقط', routeBtn: 'توجيه',
+        assistantTitle: 'مساعدك الذكي «مرافقك»', assistantSub: 'إجابات موثوقة مخصصة لاحتياجاتك',
+        askPlaceholder: 'اكتب سؤالك هنا أو استخدم الميكروفون...', showComfRoute: 'عرض المسار المريح على الخريطة',
+        companionTitle: 'وضع المرافق العائلي', companionSub: 'مشاركة اختيارية، محددة المدة، ولا تعمل دون موافقتك الصريحة',
+        sharingActive: 'مشاركة الموقع نشطة', sharingStopped: 'مشاركة الموقع متوقفة',
+        stopSharingNow: 'إيقاف المشاركة فوراً', startSharingConsent: 'بدء مشاركة الموقع بموافقتي',
+        inviteCodeLabel: 'رمز دعوة المرافق', copyInvite: 'نسخ الدعوة', registeredCompanions: 'المرافقون المسجلون',
+        settingsTitle: 'الملف الشخصي والإعدادات', offlineManagerTitle: 'إدارة الخرائط دون إنترنت',
+        privacyTitle: 'الخصوصية والبيانات', deleteProfileBtn: 'حذف ملف المستخدم وإعادة الضبط',
+        meterUnit: 'م', minUnit: 'د'
+      },
+      en: {
+        dir: 'ltr',
+        appName: 'MORAFEQ', appSub: 'مُرافق',
+        hackathonBadge: 'Digital Pilgrim Experience Hackathon',
+        tagline: 'Your Companion from Arrival to Peace of Mind',
+        splashPhrase: 'Your companion at every step',
+        startJourney: 'Start Your Journey',
+        selectLang: 'Select Language',
+        nav_home: 'Home', nav_routes: 'Routes', nav_services: 'Facilities', nav_assistant: 'Morafeq', nav_companion: 'Family', nav_settings: 'Settings',
+        stepOf: 'Step', ofWord: 'of',
+        onboard1Title: '1. Select User Category', onboard1Sub: 'Choose one or more categories to personalize routes & guidance.',
+        onboard2Title: '2. Select Needs', onboard2Sub: 'Select one or more needs to tailor comfortable navigation.',
+        onboard3Title: '3. Customize Experience', onboard3Sub: 'Preferences are saved and applied automatically.',
+        nameOptional: 'Name (optional for greeting)', namePlaceholder: 'e.g., Abdullah',
+        fontSize: 'Font Size', fontNormal: 'Normal', fontLarge: 'Large', fontXLarge: 'Extra Large',
+        guidancePref: 'Preferred Guidance Mode', modeVoice: 'Voice', modeVisual: 'Visual', modeBoth: 'Combined',
+        volumeLabel: 'Audio Volume', vibrationLabel: 'Vibration Alerts', contrastLabel: 'High Contrast Mode',
+        prevBtn: 'Back', nextBtn: 'Next', saveStartBtn: 'Save & Start',
+        welcomeGuest: 'Welcome,', defaultGuestName: 'Pilgrim Guest',
+        activeProfile: 'Active Profile:', editBtn: 'Edit',
+        searchPlaceholder: 'Search destination or facility (Haram, elevator, hotel...)',
+        locateMe: 'Locate Me', startNav: 'Start Navigation',
+        currentLocLabel: 'Current Location', offlineMapsBtn: 'Offline Maps',
+        popularDest: 'Popular Destinations', viewOnMap: 'View on Map',
+        nearbyServices: 'Nearby Services', exploreAll: 'Explore All',
+        offlineReady: 'Offline Maps Ready', offlineActive: 'Offline Mode Active',
+        wheelchairTag: 'Wheelchair Accessible', restPointsTag: 'Rest points:',
+        routesTitle: 'Smart Suggested Routes', toWord: 'To:',
+        map3D: '3D Map', map2D: '2D Map', drag3DHint: 'Drag to orbit 3D map', reset3DBtn: 'Reset 3D', elderlyModeOn: 'Elderly Simple Mode', elderlyModeOff: 'Full Mode', goHaramBig: 'Go to Al-Masjid Al-Haram', goHotelBig: 'Return to Hotel', callFamilyBig: 'Share Location with Family', talkAssistantBig: 'Talk to Morafeq',
+        fastestRoute: 'Fastest Route', shortestRoute: 'Shortest Route', comfortableRoute: 'Comfortable Route',
+        badgeBest: 'Best for You', badgeFast: 'Shortest Time', badgeShort: 'Shortest Distance',
+        selectThisRoute: 'Select This Route', distance: 'Distance', estTime: 'Time', mobilityEase: 'Mobility Ease',
+        whyRecommended: 'Why Recommended',
+        dataDisclaimer: 'Reliability note: Coordinates & accessible gates use reference data; crowd density is simulated.',
+        arLiveCam: 'Live AR Camera', arSimNotice: 'Interactive AR demo — tap Open Camera to activate live lens.',
+        openCamBtn: 'Open Live Camera', retryCamBtn: 'Retry Camera',
+        nextStep: 'Next Step', startSim: 'Run Simulation', pauseSim: 'Pause',
+        remainingDist: 'Remaining', listenBtn: 'Listen',
+        servicesTitle: 'Nearby Services & Facilities', servicesSub: '3D/2D Accessible Facilities Map (Reference & Demo Data)',
+        suitableOnlyLabel: 'Show facilities suitable for my profile only', routeBtn: 'Route',
+        assistantTitle: 'Morafeq Smart Assistant', assistantSub: 'Reliable answers tailored to your needs',
+        askPlaceholder: 'Type your question or use voice...', showComfRoute: 'Show Comfortable Route on Map',
+        companionTitle: 'Family Companion Mode', companionSub: 'Optional, time-limited, and never active without your explicit consent',
+        sharingActive: 'Location Sharing Active', sharingStopped: 'Location Sharing Stopped',
+        stopSharingNow: 'Stop Sharing Immediately', startSharingConsent: 'Start Sharing With My Consent',
+        inviteCodeLabel: 'Companion Invite Code', copyInvite: 'Copy Code', registeredCompanions: 'Registered Companions',
+        settingsTitle: 'Profile & Settings', offlineManagerTitle: 'Offline Maps Manager',
+        privacyTitle: 'Privacy & Data', deleteProfileBtn: 'Delete Profile & Reset',
+        meterUnit: 'm', minUnit: 'min'
+      },
+      ur: {
+        dir: 'rtl',
+        appName: 'مُرافق', appSub: 'MORAFEQ',
+        hackathonBadge: 'ڈیجیٹل ضیف الرحمٰن ہیکاتھون',
+        tagline: 'آمد سے اطمینان تک، ضیفِ رحمٰن کا ساتھی',
+        splashPhrase: 'ہر قدم پر آپ کا ساتھی',
+        startJourney: 'اپنا سفر شروع کریں',
+        selectLang: 'زبان منتخب کریں',
+        nav_home: 'ہوم', nav_routes: 'راستے', nav_services: 'سہولیات', nav_assistant: 'مُرافق', nav_companion: 'خاندان', nav_settings: 'ترتیبات',
+        stepOf: 'مرحلہ', ofWord: 'از',
+        onboard1Title: '1۔ صارف کا زمرہ منتخب کریں', onboard1Sub: 'بہتر راستوں کے لیے ایک یا زیادہ زمرے منتخب کریں۔',
+        onboard2Title: '2۔ ضروریات منتخب کریں', onboard2Sub: 'آرام دہ رہنمائی کے لیے اپنی ضروریات بتائیں۔',
+        onboard3Title: '3۔ تجربہ حسبِ منشا بنائیں', onboard3Sub: 'ترتیبات محفوظ ہو کر خودکار لاگو ہوں گی۔',
+        nameOptional: 'نام (اختیاری)', namePlaceholder: 'مثال: عبداللہ',
+        fontSize: 'فونٹ سائز', fontNormal: 'عام', fontLarge: 'بڑا', fontXLarge: 'بہت بڑا',
+        guidancePref: 'رہنمائی کا طریقہ', modeVoice: 'آواز', modeVisual: 'بصری', modeBoth: 'مشترکہ',
+        volumeLabel: 'آواز کی سطح', vibrationLabel: 'وائبریشن الرٹس', contrastLabel: 'ہائی کنٹراسٹ',
+        prevBtn: 'پچھلا', nextBtn: 'اگلا', saveStartBtn: 'محفوظ کریں اور شروع کریں',
+        welcomeGuest: 'خوش آمدید،', defaultGuestName: 'مہمانِ رحمٰن',
+        activeProfile: 'فعال پروفائل:', editBtn: 'ترمیم',
+        searchPlaceholder: 'منزل یا سہولت تلاش کریں (مسجد الحرام، لفٹ، ہوٹل...)',
+        locateMe: 'میرا مقام', startNav: 'نیویگیشن شروع کریں',
+        currentLocLabel: 'موجودہ مقام', offlineMapsBtn: 'آف لائن نقشے',
+        popularDest: 'مشہور مقامات', viewOnMap: 'نقشے پر دیکھیں',
+        nearbyServices: 'قریبی خدمات', exploreAll: 'سب دیکھیں',
+        offlineReady: 'آف لائن نقشے تیار ہیں', offlineActive: 'آف لائن موڈ فعال',
+        wheelchairTag: 'وہیل چیئر کے لیے موزوں', restPointsTag: 'آرام گاہیں:',
+        routesTitle: 'سمارٹ راستے', toWord: 'منزل:',
+        map3D: '3D نقشہ', map2D: '2D نقشہ', drag3DHint: '3D نقشہ گھمانے کے لیے گھسیٹیں',
+        fastestRoute: 'تیز ترین راستہ', shortestRoute: 'مختصر ترین راستہ', comfortableRoute: 'آرام دہ راستہ',
+        badgeBest: 'آپ کے لیے بہترین', badgeFast: 'کم وقت', badgeShort: 'کم فاصلہ',
+        selectThisRoute: 'یہ راستہ منتخب کریں', distance: 'فاصلہ', estTime: 'وقت', mobilityEase: 'آسانی',
+        whyRecommended: 'تجویز کی وجہ',
+        dataDisclaimer: 'نوٹ: مقامات اور دروازوں کا ڈیٹا مستند حوالہ پر مبنی ہے؛ رش کی صورتحال تجرباتی ہے۔',
+        arLiveCam: 'لائیو AR کیمرہ', arSimNotice: 'انٹرایکٹو AR ڈیمو — لائیو کیمرہ کھولنے کے لیے بٹن دبائیں۔',
+        openCamBtn: 'کیمرہ کھولیں', retryCamBtn: 'دوبارہ کوشش کریں',
+        nextStep: 'اگلا قدم', startSim: 'سمولیشن چلائیں', pauseSim: 'روکیں',
+        remainingDist: 'باقی فاصلہ', listenBtn: 'سنیں',
+        servicesTitle: 'قریبی خدمات اور سہولیات', servicesSub: '3D/2D سہولیات کا نقشہ (حوالہ اور ڈیمو ڈیٹا)',
+        suitableOnlyLabel: 'صرف میرے پروفائل کے مطابق سہولیات دکھائیں', routeBtn: 'راستہ',
+        assistantTitle: 'سمارٹ اسسٹنٹ «مُرافق»', assistantSub: 'آپ کی ضروریات کے مطابق مستند جوابات',
+        askPlaceholder: 'سوال لکھیں یا مائیک استعمال کریں...', showComfRoute: 'نقشے پر آرام دہ راستہ دیکھیں',
+        companionTitle: 'فیملی کمپینین موڈ', companionSub: 'اختیاری اور آپ کی اجازت سے مشروط مقام کی شیئرنگ',
+        sharingActive: 'مقام کی شیئرنگ فعال ہے', sharingStopped: 'شیئرنگ بند ہے',
+        stopSharingNow: 'فوری بند کریں', startSharingConsent: 'اجازت کے ساتھ شیئر شروع کریں',
+        inviteCodeLabel: 'دعوتی کوڈ', copyInvite: 'کوڈ کاپی کریں', registeredCompanions: 'رجسٹرڈ ساتھی',
+        settingsTitle: 'پروفائل اور ترتیبات', offlineManagerTitle: 'آف لائن نقشوں کا انتظام',
+        privacyTitle: 'رازداری اور ڈیٹا', deleteProfileBtn: 'پروفائل حذف کریں',
+        meterUnit: 'م', minUnit: 'من'
+      },
+      id: {
+        dir: 'ltr',
+        appName: 'MORAFEQ', appSub: 'مُرافق',
+        hackathonBadge: 'Hackathon Pengalaman Tamu Allah Digital',
+        tagline: 'Sahabat Tamu Allah, dari Kedatangan hingga Ketenangan',
+        splashPhrase: 'Sahabat Anda di setiap langkah',
+        startJourney: 'Mulai Perjalanan',
+        selectLang: 'Pilih Bahasa',
+        nav_home: 'Beranda', nav_routes: 'Rute', nav_services: 'Fasilitas', nav_assistant: 'Asisten', nav_companion: 'Keluarga', nav_settings: 'Pengaturan',
+        stepOf: 'Langkah', ofWord: 'dari',
+        onboard1Title: '1. Pilih Kategori Pengguna', onboard1Sub: 'Pilih satu atau lebih kategori untuk menyesuaikan rute.',
+        onboard2Title: '2. Pilih Kebutuhan', onboard2Sub: 'Pilih kebutuhan untuk panduan yang paling nyaman.',
+        onboard3Title: '3. Sesuaikan Pengalaman', onboard3Sub: 'Preferensi disimpan otomatis setiap kali dibuka.',
+        nameOptional: 'Nama (opsional)', namePlaceholder: 'Contoh: Abdullah',
+        fontSize: 'Ukuran Teks', fontNormal: 'Normal', fontLarge: 'Besar', fontXLarge: 'Sangat Besar',
+        guidancePref: 'Mode Panduan', modeVoice: 'Suara', modeVisual: 'Visual', modeBoth: 'Gabungan',
+        volumeLabel: 'Volume Suara', vibrationLabel: 'Getaran Peringatan', contrastLabel: 'Kontras Tinggi',
+        prevBtn: 'Kembali', nextBtn: 'Lanjut', saveStartBtn: 'Simpan & Mulai',
+        welcomeGuest: 'Selamat datang,', defaultGuestName: 'Tamu Allah',
+        activeProfile: 'Profil Aktif:', editBtn: 'Ubah',
+        searchPlaceholder: 'Cari tujuan atau fasilitas (Haram, lift, hotel...)',
+        locateMe: 'Lokasi Saya', startNav: 'Mulai Navigasi',
+        currentLocLabel: 'Lokasi Saat Ini', offlineMapsBtn: 'Peta Offline',
+        popularDest: 'Tujuan Populer', viewOnMap: 'Lihat di Peta',
+        nearbyServices: 'Layanan Terdekat', exploreAll: 'Lihat Semua',
+        offlineReady: 'Peta Offline Siap', offlineActive: 'Mode Offline Aktif',
+        wheelchairTag: 'Ramah Kursi Roda', restPointsTag: 'Titik istirahat:',
+        routesTitle: 'Rute Pintar yang Disarankan', toWord: 'Ke:',
+        map3D: 'Peta 3D', map2D: 'Peta 2D', drag3DHint: 'Geser untuk memutar peta 3D Masjidil Haram',
+        fastestRoute: 'Rute Tercepat', shortestRoute: 'Rute Terpendek', comfortableRoute: 'Rute Nyaman',
+        badgeBest: 'Terbaik untuk Anda', badgeFast: 'Waktu Tersingkat', badgeShort: 'Jarak Terpendek',
+        selectThisRoute: 'Pilih Rute Ini', distance: 'Jarak', estTime: 'Waktu', mobilityEase: 'Kemudahan',
+        whyRecommended: 'Alasan Rekomendasi',
+        dataDisclaimer: 'Catatan keandalan: Koordinat & gerbang kursi roda menggunakan data referensi; kepadatan bersifat simulasi.',
+        arLiveCam: 'Kamera AR Langsung', arSimNotice: 'Simulasi AR interaktif — ketuk Buka Kamera untuk lensa langsung.',
+        openCamBtn: 'Buka Kamera', retryCamBtn: 'Coba Lagi',
+        nextStep: 'Langkah Berikutnya', startSim: 'Jalankan Simulasi', pauseSim: 'Jeda',
+        remainingDist: 'Sisa Jarak', listenBtn: 'Dengar',
+        servicesTitle: 'Layanan & Fasilitas Terdekat', servicesSub: 'Peta 3D/2D Fasilitas Ramah Akses (Data Referensi)',
+        suitableOnlyLabel: 'Tampilkan fasilitas sesuai profil saya saja', routeBtn: 'Rute',
+        assistantTitle: 'Asisten Pintar Morafeq', assistantSub: 'Jawaban terpercaya sesuai kebutuhan Anda',
+        askPlaceholder: 'Ketik pertanyaan atau gunakan suara...', showComfRoute: 'Tampilkan Rute Nyaman di Peta',
+        companionTitle: 'Mode Pendamping Keluarga', companionSub: 'Opsional, berbatas waktu, dan memerlukan persetujuan Anda',
+        sharingActive: 'Berbagi Lokasi Aktif', sharingStopped: 'Berbagi Lokasi Dihentikan',
+        stopSharingNow: 'Hentikan Segera', startSharingConsent: 'Mulai Berbagi dengan Persetujuan',
+        inviteCodeLabel: 'Kode Undangan Pendamping', copyInvite: 'Salin Kode', registeredCompanions: 'Pendamping Terdaftar',
+        settingsTitle: 'Profil & Pengaturan', offlineManagerTitle: 'Kelola Peta Offline',
+        privacyTitle: 'Privasi & Data', deleteProfileBtn: 'Hapus Profil & Reset',
+        meterUnit: 'm', minUnit: 'mnt'
+      },
+      tr: {
+        dir: 'ltr',
+        appName: 'MORAFEQ', appSub: 'مُرافق',
+        hackathonBadge: 'Dijital Hac Deneyimi Hackathonu',
+        tagline: 'Varıştan Huzura Yol Arkadaşınız',
+        splashPhrase: 'Her adımda yanınızda',
+        startJourney: 'Yolculuğa Başla',
+        selectLang: 'Dil Seçin',
+        nav_home: 'Ana Sayfa', nav_routes: 'Rotalar', nav_services: 'Tesisler', nav_assistant: 'Asistan', nav_companion: 'Aile', nav_settings: 'Ayarlar',
+        stepOf: 'Adım', ofWord: '/',
+        onboard1Title: '1. Kullanıcı Kategorisi', onboard1Sub: 'Rotaları kişiselleştirmek için bir veya daha fazla seçin.',
+        onboard2Title: '2. İhtiyaçları Belirleyin', onboard2Sub: 'En rahat rota için ihtiyaçlarınızı seçin.',
+        onboard3Title: '3. Deneyimi Özelleştirin', onboard3Sub: 'Tercihleriniz otomatik olarak kaydedilir.',
+        nameOptional: 'İsim (isteğe bağlı)', namePlaceholder: 'Örn: Abdullah',
+        fontSize: 'Yazı Boyutu', fontNormal: 'Normal', fontLarge: 'Büyük', fontXLarge: 'Çok Büyük',
+        guidancePref: 'Rehberlik Modu', modeVoice: 'Sesli', modeVisual: 'Görsel', modeBoth: 'Karma',
+        volumeLabel: 'Ses Seviyesi', vibrationLabel: 'Titreşim Uyarıları', contrastLabel: 'Yüksek Kontrast',
+        prevBtn: 'Geri', nextBtn: 'İleri', saveStartBtn: 'Kaydet ve Başla',
+        welcomeGuest: 'Hoş geldiniz,', defaultGuestName: 'Değerli Misafir',
+        activeProfile: 'Aktif Profil:', editBtn: 'Düzenle',
+        searchPlaceholder: 'Hedef veya tesis ara (Harem, asansör, otel...)',
+        locateMe: 'Konumum', startNav: 'Navigasyonu Başlat',
+        currentLocLabel: 'Mevcut Konum', offlineMapsBtn: 'Çevrimdışı Haritalar',
+        popularDest: 'Popüler Hedefler', viewOnMap: 'Haritada Gör',
+        nearbyServices: 'Yakındaki Hizmetler', exploreAll: 'Tümünü Gör',
+        offlineReady: 'Çevrimdışı Harita Hazır', offlineActive: 'Çevrimdışı Mod Aktif',
+        wheelchairTag: 'Tekerlekli Sandalyeye Uygun', restPointsTag: 'Dinlenme:',
+        routesTitle: 'Akıllı Rota Önerileri', toWord: 'Hedef:',
+        map3D: '3D Harita', map2D: '2D Harita', drag3DHint: '3D haritayı döndürmek için sürükleyin',
+        fastestRoute: 'En Hızlı Rota', shortestRoute: 'En Kısa Rota', comfortableRoute: 'Konforlu Rota',
+        badgeBest: 'Size En Uygun', badgeFast: 'En Az Süre', badgeShort: 'En Kısa Mesafe',
+        selectThisRoute: 'Bu Rotayı Seç', distance: 'Mesafe', estTime: 'Süre', mobilityEase: 'Kolaylık',
+        whyRecommended: 'Öneri Nedeni',
+        dataDisclaimer: 'Güvenilirlik notu: Koordinatlar ve erişilebilir kapılar referans veridir; yoğunluk simüle edilmiştir.',
+        arLiveCam: 'Canlı AR Kamera', arSimNotice: 'Etkileşimli AR demosu — canlı lens için Kamerayı Aç dokunun.',
+        openCamBtn: 'Kamerayı Aç', retryCamBtn: 'Tekrar Dene',
+        nextStep: 'Sonraki Adım', startSim: 'Simülasyonu Başlat', pauseSim: 'Duraklat',
+        remainingDist: 'Kalan Mesafe', listenBtn: 'Dinle',
+        servicesTitle: 'Yakındaki Hizmetler', servicesSub: '3D/2D Erişilebilir Tesis Haritası',
+        suitableOnlyLabel: 'Yalnızca profilime uygun tesisleri göster', routeBtn: 'Rota',
+        assistantTitle: 'Morafeq Akıllı Asistan', assistantSub: 'İhtiyaçlarınıza özel güvenilir yanıtlar',
+        askPlaceholder: 'Sorunuzu yazın veya mikrofonu kullanın...', showComfRoute: 'Konforlu Rotayı Göster',
+        companionTitle: 'Aile Refakatçi Modu', companionSub: 'İsteğe bağlı, süreli ve yalnızca açık onayınızla çalışır',
+        sharingActive: 'Konum Paylaşımı Aktif', sharingStopped: 'Paylaşım Durduruldu',
+        stopSharingNow: 'Paylaşımı Hemen Durdur', startSharingConsent: 'Onayımla Paylaşımı Başlat',
+        inviteCodeLabel: 'Davet Kodu', copyInvite: 'Kodu Kopyala', registeredCompanions: 'Kayıtlı Refakatçiler',
+        settingsTitle: 'Profil ve Ayarlar', offlineManagerTitle: 'Çevrimdışı Harita Yönetimi',
+        privacyTitle: 'Gizlilik ve Veri', deleteProfileBtn: 'Profili Sil ve Sıfırla',
+        meterUnit: 'm', minUnit: 'dk'
+      },
+      fr: {
+        dir: 'ltr',
+        appName: 'MORAFEQ', appSub: 'مُرافق',
+        hackathonBadge: 'Hackathon Expérience Pèlerin Numérique',
+        tagline: 'Votre compagnon de l’arrivée à la sérénité',
+        splashPhrase: 'Votre compagnon à chaque pas',
+        startJourney: 'Commencer',
+        selectLang: 'Langue',
+        nav_home: 'Accueil', nav_routes: 'Itinéraires', nav_services: 'Services', nav_assistant: 'Assistant', nav_companion: 'Famille', nav_settings: 'Paramètres',
+        stepOf: 'Étape', ofWord: 'sur',
+        onboard1Title: '1. Catégorie d’utilisateur', onboard1Sub: 'Sélectionnez une ou plusieurs catégories.',
+        onboard2Title: '2. Vos besoins', onboard2Sub: 'Sélectionnez vos besoins pour un trajet adapté.',
+        onboard3Title: '3. Personnalisation', onboard3Sub: 'Vos préférences sont enregistrées automatiquement.',
+        nameOptional: 'Nom (optionnel)', namePlaceholder: 'Ex: Abdullah',
+        fontSize: 'Taille du texte', fontNormal: 'Normal', fontLarge: 'Grand', fontXLarge: 'Très grand',
+        guidancePref: 'Mode de guidage', modeVoice: 'Vocal', modeVisual: 'Visuel', modeBoth: 'Combiné',
+        volumeLabel: 'Volume', vibrationLabel: 'Alertes par vibration', contrastLabel: 'Contraste élevé',
+        prevBtn: 'Précédent', nextBtn: 'Suivant', saveStartBtn: 'Enregistrer',
+        welcomeGuest: 'Bienvenue,', defaultGuestName: 'Pèlerin',
+        activeProfile: 'Profil actif :', editBtn: 'Modifier',
+        searchPlaceholder: 'Rechercher une destination ou un service...',
+        locateMe: 'Me localiser', startNav: 'Démarrer',
+        currentLocLabel: 'Position actuelle', offlineMapsBtn: 'Cartes hors ligne',
+        popularDest: 'Destinations populaires', viewOnMap: 'Voir sur la carte',
+        nearbyServices: 'Services à proximité', exploreAll: 'Tout voir',
+        offlineReady: 'Cartes hors ligne prêtes', offlineActive: 'Mode hors ligne actif',
+        wheelchairTag: 'Accès fauteuil roulant', restPointsTag: 'Points de repos :',
+        routesTitle: 'Itinéraires intelligents', toWord: 'Vers :',
+        map3D: 'Carte 3D', map2D: 'Carte 2D', drag3DHint: 'Glisser pour pivoter la carte 3D',
+        fastestRoute: 'Plus rapide', shortestRoute: 'Plus court', comfortableRoute: 'Confortable',
+        badgeBest: 'Idéal pour vous', badgeFast: 'Moins de temps', badgeShort: 'Distance min.',
+        selectThisRoute: 'Choisir cet itinéraire', distance: 'Distance', estTime: 'Durée', mobilityEase: 'Confort',
+        whyRecommended: 'Pourquoi ce choix',
+        dataDisclaimer: 'Note : Les coordonnées et accès PMR sont basés sur des données de référence ; l’affluence est simulée.',
+        arLiveCam: 'Caméra AR en direct', arSimNotice: 'Démo AR interactive — appuyez sur Ouvrir la caméra.',
+        openCamBtn: 'Ouvrir la caméra', retryCamBtn: 'Réessayer',
+        nextStep: 'Étape suivante', startSim: 'Simuler', pauseSim: 'Pause',
+        remainingDist: 'Restant', listenBtn: 'Écouter',
+        servicesTitle: 'Services & Équipements', servicesSub: 'Carte 3D/2D des accès adaptés',
+        suitableOnlyLabel: 'Uniquement adaptés à mon profil', routeBtn: 'Itinéraire',
+        assistantTitle: 'Assistant Morafeq', assistantSub: 'Réponses fiables adaptées à votre profil',
+        askPlaceholder: 'Posez votre question...', showComfRoute: 'Voir l’itinéraire confortable',
+        companionTitle: 'Mode Accompagnant Familial', companionSub: 'Partage temporaire et uniquement avec votre consentement',
+        sharingActive: 'Partage actif', sharingStopped: 'Partage arrêté',
+        stopSharingNow: 'Arrêter immédiatement', startSharingConsent: 'Partager avec mon accord',
+        inviteCodeLabel: 'Code d’invitation', copyInvite: 'Copier', registeredCompanions: 'Accompagnants',
+        settingsTitle: 'Profil & Paramètres', offlineManagerTitle: 'Cartes hors ligne',
+        privacyTitle: 'Confidentialité', deleteProfileBtn: 'Supprimer le profil',
+        meterUnit: 'm', minUnit: 'min'
+      },
+      ms: {
+        dir: 'ltr',
+        appName: 'MORAFEQ', appSub: 'مُرافق',
+        hackathonBadge: 'Hackathon Pengalaman Tetamu Allah Digital',
+        tagline: 'Sahabat Tetamu Allah, dari Ketibaan hingga Ketenangan',
+        splashPhrase: 'Sahabat anda di setiap langkah',
+        startJourney: 'Mulakan Perjalanan',
+        selectLang: 'Pilih Bahasa',
+        nav_home: 'Utama', nav_routes: 'Laluan', nav_services: 'Kemudahan', nav_assistant: 'Pembantu', nav_companion: 'Keluarga', nav_settings: 'Tetapan',
+        stepOf: 'Langkah', ofWord: 'drp',
+        onboard1Title: '1. Kategori Pengguna', onboard1Sub: 'Pilih satu atau lebih kategori.',
+        onboard2Title: '2. Keperluan Khas', onboard2Sub: 'Pilih keperluan untuk laluan yang selesa.',
+        onboard3Title: '3. Sesuaikan Pengalaman', onboard3Sub: 'Tetapan disimpan secara automatik.',
+        nameOptional: 'Nama (pilihan)', namePlaceholder: 'Cth: Abdullah',
+        fontSize: 'Saiz Teks', fontNormal: 'Biasa', fontLarge: 'Besar', fontXLarge: 'Sangat Besar',
+        guidancePref: 'Mod Panduan', modeVoice: 'Suara', modeVisual: 'Visual', modeBoth: 'Gabungan',
+        volumeLabel: 'Kelantangan', vibrationLabel: 'Isyarat Getaran', contrastLabel: 'Kontras Tinggi',
+        prevBtn: 'Kembali', nextBtn: 'Seterusnya', saveStartBtn: 'Simpan & Mula',
+        welcomeGuest: 'Selamat datang,', defaultGuestName: 'Tetamu Allah',
+        activeProfile: 'Profil Aktif:', editBtn: 'Ubah',
+        searchPlaceholder: 'Cari destinasi atau kemudahan...',
+        locateMe: 'Lokasi Saya', startNav: 'Mula Navigasi',
+        currentLocLabel: 'Lokasi Semasa', offlineMapsBtn: 'Peta Luar Talian',
+        popularDest: 'Destinasi Popular', viewOnMap: 'Lihat di Peta',
+        nearbyServices: 'Kemudahan Berdekatan', exploreAll: 'Lihat Semua',
+        offlineReady: 'Peta Luar Talian Sedia', offlineActive: 'Mod Luar Talian Aktif',
+        wheelchairTag: 'Mesra Kerusi Roda', restPointsTag: 'Tempat rehat:',
+        routesTitle: 'Laluan Pintar', toWord: 'Ke:',
+        map3D: 'Peta 3D', map2D: 'Peta 2D', drag3DHint: 'Seret untuk pusingkan peta 3D',
+        fastestRoute: 'Laluan Terpantas', shortestRoute: 'Laluan Terpendek', comfortableRoute: 'Laluan Selesa',
+        badgeBest: 'Terbaik Untuk Anda', badgeFast: 'Masa Tersingkat', badgeShort: 'Jarak Terdekat',
+        selectThisRoute: 'Pilih Laluan Ini', distance: 'Jarak', estTime: 'Masa', mobilityEase: 'Kemudahan',
+        whyRecommended: 'Sebab Cadangan',
+        dataDisclaimer: 'Nota: Koordinat & pintu mesra kerusi roda berdasarkan data rujukan; kesesakan adalah simulasi.',
+        arLiveCam: 'Kamera AR Langsung', arSimNotice: 'Demo AR interaktif — tekan Buka Kamera untuk paparan langsung.',
+        openCamBtn: 'Buka Kamera', retryCamBtn: 'Cuba Lagi',
+        nextStep: 'Langkah Seterusnya', startSim: 'Jalankan Simulasi', pauseSim: 'Jeda',
+        remainingDist: 'Baki Jarak', listenBtn: 'Dengar',
+        servicesTitle: 'Kemudahan Berdekatan', servicesSub: 'Peta 3D/2D Kemudahan Mesra Akses',
+        suitableOnlyLabel: 'Tunjuk kemudahan sesuai profil saya sahaja', routeBtn: 'Laluan',
+        assistantTitle: 'Pembantu Pintar Morafeq', assistantSub: 'Jawapan tepat mengikut keperluan anda',
+        askPlaceholder: 'Tulis soalan anda...', showComfRoute: 'Tunjuk Laluan Selesa di Peta',
+        companionTitle: 'Mod Pengiring Keluarga', companionSub: 'Pilihan, terhad masa, dan hanya dengan izin anda',
+        sharingActive: 'Perkongsian Aktif', sharingStopped: 'Perkongsian Dihentikan',
+        stopSharingNow: 'Henti Serta-merta', startSharingConsent: 'Mula Kongsi Dengan Izin',
+        inviteCodeLabel: 'Kod Jemputan', copyInvite: 'Salin Kod', registeredCompanions: 'Pengiring Berdaftar',
+        settingsTitle: 'Profil & Tetapan', offlineManagerTitle: 'Urus Peta Luar Talian',
+        privacyTitle: 'Privasi & Data', deleteProfileBtn: 'Padam Profil & Set Semula',
+        meterUnit: 'm', minUnit: 'min'
+      },
+      bn: {
+        dir: 'ltr',
+        appName: 'MORAFEQ', appSub: 'مُرافق',
+        hackathonBadge: 'ডিজিটাল অতিথি অভিজ্ঞতা হ্যাকাথন',
+        tagline: 'আগমন থেকে প্রশান্তি পর্যন্ত আপনার সঙ্গী',
+        splashPhrase: 'প্রতিটি পদক্ষেপে আপনার সঙ্গী',
+        startJourney: 'যাত্রা শুরু করুন',
+        selectLang: 'ভাষা নির্বাচন করুন',
+        nav_home: 'হোম', nav_routes: 'রুট', nav_services: 'সুবিধা', nav_assistant: 'সহকারী', nav_companion: 'পরিবার', nav_settings: 'সেটিংস',
+        stepOf: 'ধাপ', ofWord: '/',
+        onboard1Title: '১. ব্যবহারকারীর ধরন', onboard1Sub: 'রুট কাস্টমাইজ করতে এক বা একাধিক নির্বাচন করুন।',
+        onboard2Title: '২. বিশেষ প্রয়োজন', onboard2Sub: 'আরামদায়ক পথের জন্য আপনার প্রয়োজন নির্বাচন করুন।',
+        onboard3Title: '৩. অভিজ্ঞতা কাস্টমাইজ করুন', onboard3Sub: 'পছন্দসমূহ স্বয়ংক্রিয়ভাবে সংরক্ষিত হয়।',
+        nameOptional: 'নাম (ঐচ্ছিক)', namePlaceholder: 'যেমন: আব্দুল্লাহ',
+        fontSize: 'ফন্ট সাইজ', fontNormal: 'সাধারণ', fontLarge: 'বড়', fontXLarge: 'অনেক বড়',
+        guidancePref: 'নির্দেশনা মোড', modeVoice: 'ভয়েস', modeVisual: 'ভিজ্যুয়াল', modeBoth: 'উভয়',
+        volumeLabel: 'ভলিউম', vibrationLabel: 'ভাইব্রেশন সতর্কতা', contrastLabel: 'হাই কনট্রাস্ট',
+        prevBtn: 'পূর্ববর্তী', nextBtn: 'পরবর্তী', saveStartBtn: 'সংরক্ষণ ও শুরু',
+        welcomeGuest: 'স্বাগতম,', defaultGuestName: 'সম্মানিত অতিথি',
+        activeProfile: 'সক্রিয় প্রোফাইল:', editBtn: 'সম্পাদনা',
+        searchPlaceholder: 'গন্তব্য বা সুবিধা খুঁজুন (হারাম, লিফট, হোটেল...)',
+        locateMe: 'আমার অবস্থান', startNav: 'নেভিগেশন শুরু',
+        currentLocLabel: 'বর্তমান অবস্থান', offlineMapsBtn: 'অফলাইন ম্যাপ',
+        popularDest: 'জনপ্রিয় গন্তব্য', viewOnMap: 'ম্যাপে দেখুন',
+        nearbyServices: 'নিকটস্থ সেবা', exploreAll: 'সব দেখুন',
+        offlineReady: 'অফলাইন ম্যাপ প্রস্তুত', offlineActive: 'অফলাইন মোড চালু',
+        wheelchairTag: 'হুইলচেয়ার উপযোগী', restPointsTag: 'বিশ্রাম স্থান:',
+        routesTitle: 'স্মার্ট রুটসমূহ', toWord: 'গন্তব্য:',
+        map3D: '3D ম্যাপ', map2D: '2D ম্যাপ', drag3DHint: '3D ম্যাপ ঘোরাতে ড্র্যাগ করুন',
+        fastestRoute: 'দ্রুততম রুট', shortestRoute: 'সংক্ষিপ্ততম রুট', comfortableRoute: 'আরামদায়ক রুট',
+        badgeBest: 'আপনার জন্য সেরা', badgeFast: 'কম সময়', badgeShort: 'কম দূরত্ব',
+        selectThisRoute: 'এই রুট নির্বাচন করুন', distance: 'দূরত্ব', estTime: 'সময়', mobilityEase: 'সহজতা',
+        whyRecommended: 'সুপারিশের কারণ',
+        dataDisclaimer: 'নোট: স্থানাঙ্ক ও গেট তথ্য রেফারেন্স ডেটা; ভিড়ের তথ্য সিমুলেটেড।',
+        arLiveCam: 'লাইভ AR ক্যামেরা', arSimNotice: 'ইন্টারঅ্যাক্টিভ AR ডেমো — লাইভ ক্যামেরা খুলতে বাটনে চাপুন।',
+        openCamBtn: 'ক্যামেরা খুলুন', retryCamBtn: 'আবার চেষ্টা করুন',
+        nextStep: 'পরবর্তী ধাপ', startSim: 'সিমুলেশন চালান', pauseSim: 'বিরতি',
+        remainingDist: 'বাকি দূরত্ব', listenBtn: 'শুনুন',
+        servicesTitle: 'নিকটস্থ সেবা ও সুবিধা', servicesSub: '3D/2D অ্যাক্সেসযোগ্য ম্যাপ',
+        suitableOnlyLabel: 'শুধুমাত্র আমার প্রোফাইলের উপযোগী দেখান', routeBtn: 'রুট',
+        assistantTitle: 'মুরাফিক স্মার্ট সহকারী', assistantSub: 'আপনার প্রয়োজন অনুযায়ী নির্ভরযোগ্য উত্তর',
+        askPlaceholder: 'প্রশ্ন লিখুন বা মাইক ব্যবহার করুন...', showComfRoute: 'ম্যাপে আরামদায়ক রুট দেখুন',
+        companionTitle: 'পারিবারিক সঙ্গী মোড', companionSub: 'ঐচ্ছিক, সময়সীমাবদ্ধ এবং আপনার সম্মতিতে সক্রিয়',
+        sharingActive: 'লোকেশন শেয়ারিং চালু', sharingStopped: 'শেয়ারিং বন্ধ',
+        stopSharingNow: 'এখনই বন্ধ করুন', startSharingConsent: 'সম্মতিসহ শেয়ার শুরু করুন',
+        inviteCodeLabel: 'আমন্ত্রণ কোড', copyInvite: 'কপি করুন', registeredCompanions: 'নিবন্ধিত সঙ্গী',
+        settingsTitle: 'প্রোফাইল ও সেটিংস', offlineManagerTitle: 'অফলাইন ম্যাপ',
+        privacyTitle: 'গোপনীয়তা ও ডেটা', deleteProfileBtn: 'প্রোফাইল মুছুন',
+        meterUnit: 'মি', minUnit: 'মি.'
+      }
+    };
+
+    // =========================================================
+    // 2. GROUNDED MAKKAH DATASET (Al-Masjid Al-Haram & Vicinity)
+    // =========================================================
+    const DESTINATIONS = [
+      {
+        id: 'haram_king_abdulaziz',
+        name: { ar: 'المسجد الحرام — باب الملك عبدالعزيز (١)', en: 'Al-Masjid Al-Haram — King Abdulaziz Gate (1)', ur: 'مسجد الحرام — باب الملک عبدالعزیز (1)', id: 'Masjidil Haram — Gerbang Raja Abdulaziz (1)', tr: 'Mescid-i Haram — Kral Abdülaziz Kapısı (1)', fr: 'Al-Masjid Al-Haram — Porte Roi Abdelaziz (1)', ms: 'Masjidil Haram — Pintu Raja Abdulaziz (1)', bn: 'মসজিদুল হারাম — বাদশাহ আব্দুল আজিজ গেট (১)' },
+        category: 'mosque', lat: 21.4209, lng: 39.8262, wheelchair: true, elevator: true, ramp: true, restPoints: 3,
+        desc: 'المدخل الجنوبي الرئيسي — ١٧٠ م من الكعبة، مهيأ للكراسي المتحركة'
+      },
+      {
+        id: 'haram_king_fahd',
+        name: { ar: 'المسجد الحرام — باب الملك فهد (٧٩)', en: 'Al-Masjid Al-Haram — King Fahd Gate (79)', ur: 'مسجد الحرام — باب الملک فہد (79)', id: 'Masjidil Haram — Gerbang Raja Fahd (79)', tr: 'Mescid-i Haram — Kral Fehd Kapısı (79)', fr: 'Al-Masjid Al-Haram — Porte Roi Fahd (79)', ms: 'Masjidil Haram — Pintu Raja Fahd (79)', bn: 'মসজিদুল হারাম — বাদশাহ ফাহদ গেট (৭৯)' },
+        category: 'mosque', lat: 21.4223, lng: 39.8238, wheelchair: true, elevator: true, ramp: true, restPoints: 4,
+        desc: 'المدخل الغربي الرئيسي — ٢٦٠ م من الكعبة، مصاعد ومنحدرات'
+      },
+      {
+        id: 'haram_marwah',
+        name: { ar: 'المسجد الحرام — باب المروة (٢٥)', en: 'Al-Masjid Al-Haram — Al-Marwah Gate (25)', ur: 'مسجد الحرام — باب المروہ (25)', id: 'Masjidil Haram — Gerbang Marwah (25)', tr: 'Mescid-i Haram — Merve Kapısı (25)', fr: 'Al-Masjid Al-Haram — Porte Al-Marwah (25)', ms: 'Masjidil Haram — Pintu Marwah (25)', bn: 'মসজিদুল হারাম — মারওয়া গেট (২৫)' },
+        category: 'mosque', lat: 21.4243, lng: 39.8275, wheelchair: true, elevator: true, ramp: true, restPoints: 3,
+        desc: 'المدخل الشمالي للسعي — مهيأ بمدخلين للكراسي المتحركة'
+      },
+      {
+        id: 'hotel_clock_tower',
+        name: { ar: 'أبراج الساعة (فيرمونت مكة)', en: 'The Clock Towers (Fairmont Makkah)', ur: 'کلاک ٹاورز (فیئرمونٹ مکہ)', id: 'Menara Jam (Fairmont Makkah)', tr: 'Saat Kulesi (Fairmont Mekke)', fr: 'Tours de l’Horloge (Fairmont La Mecque)', ms: 'Menara Jam (Fairmont Makkah)', bn: 'ক্লক টাওয়ার (ফেয়ারমন্ট মক্কা)' },
+        category: 'hotel', lat: 21.4189, lng: 39.8264, wheelchair: true, elevator: true, ramp: true, restPoints: 5,
+        desc: 'وقف الملك عبدالعزيز مقابل باب الملك عبدالعزيز'
+      },
+      {
+        id: 'hotel_jabal_omar',
+        name: { ar: 'فندق أجنحة هيلتون جبل عمر', en: 'Hilton Suites Jabal Omar', ur: 'ہلٹن سوئٹس جبل عمر', id: 'Hilton Suites Jabal Omar', tr: 'Hilton Suites Cebel Ömer', fr: 'Hilton Suites Jabal Omar', ms: 'Hilton Suites Jabal Omar', bn: 'হিলটন স্যুইটস জাবাল ওমর' },
+        category: 'hotel', lat: 21.4216, lng: 39.8212, wheelchair: true, elevator: true, ramp: true, restPoints: 2,
+        desc: 'طريق إبراهيم الخليل — مقابل باب الملك فهد'
+      },
+      {
+        id: 'assembly_ajyad',
+        name: { ar: 'نقطة التجمع — ساحة أجياد (باب ٣)', en: 'Assembly Point — Ajyad Courtyard (Gate 3)', ur: 'اجتماع پوائنٹ — اجیاد صحن (گیٹ 3)', id: 'Titik Kumpul — Pelataran Ajyad (Gerbang 3)', tr: 'Toplanma Noktası — Ecyad Avlusu (Kapı 3)', fr: 'Point de rassemblement — Ajyad (Porte 3)', ms: 'Titik Perhimpunan — Ajyad (Pintu 3)', bn: 'সমাবেশ পয়েন্ট — আজিয়াদ চত্বর (গেট ৩)' },
+        category: 'assembly', lat: 21.4207, lng: 39.8273, wheelchair: true, elevator: true, ramp: true, restPoints: 4,
+        desc: 'نقطة تجمع للحملات والمرافقين مع مقاعد مظللة'
+      }
+    ];
+
+    const FACILITIES = [
+      { id: 'fac_elev_1', type: 'elevator', name: 'مصعد ساحة باب الملك عبدالعزيز (أ)', lat: 21.4204, lng: 39.8260, wheelchair: true, status: 'يعمل (تجريبي)', note: 'يتسع لـ ٤ كراسٍ متحركة' },
+      { id: 'fac_elev_2', type: 'elevator', name: 'مصعد جسر الشبيكة وباب الملك فهد', lat: 21.4220, lng: 39.8235, wheelchair: true, status: 'يعمل (تجريبي)', note: 'وصول مباشر لدور الميزانين' },
+      { id: 'fac_ramp_1', type: 'ramp', name: 'منحدر الساحة الجنوبية المظلل', lat: 21.4201, lng: 39.8267, wheelchair: true, status: 'متاح ومهيأ', note: 'انحدار لطيف ٥٪ بدون درجات' },
+      { id: 'fac_ramp_2', type: 'ramp', name: 'منحدر باب الأرقم الكهربائي (١٦)', lat: 21.4225, lng: 39.8286, wheelchair: true, status: 'متاح ومهيأ', note: 'الجهة الشرقية - مستوى الأرض' },
+      { id: 'fac_rest_1', type: 'rest', name: 'نقطة استراحة ومظلات الساحة الشرقية', lat: 21.4218, lng: 39.8282, wheelchair: true, status: 'مقاعد متوفرة', note: 'مياه مبردة + رذاذ تبريد' },
+      { id: 'fac_rest_2', type: 'rest', name: 'استراحة كبار السن — رواق باب المروة', lat: 21.4241, lng: 39.8273, wheelchair: true, status: 'هادئة ومكيفة', note: 'قريبة من عربات الطواف والسعي' },
+      { id: 'fac_wc_1', type: 'wc', name: 'مجمع دورات المياه — أجياد (مجهز)', lat: 21.4198, lng: 39.8276, wheelchair: true, status: 'مفتوح ٢٤ ساعة', note: 'كبائن مخصصة لذوي الإعاقة' },
+      { id: 'fac_wc_2', type: 'wc', name: 'مجمع دورات المياه — الساحة الغربية', lat: 21.4228, lng: 39.8230, wheelchair: true, status: 'مفتوح ٢٤ ساعة', note: 'مصعد مباشر لمستوى الوضوء' },
+      { id: 'fac_support_1', type: 'support', name: 'مركز خدمة ذوي الإعاقة والعربات', lat: 21.4211, lng: 39.8281, wheelchair: true, status: 'متاح', note: 'توفير كراسي متحركة مجانية' },
+      { id: 'fac_assembly_1', type: 'assembly', name: 'نقطة التجمع الإرشادية — باب السلام', lat: 21.4231, lng: 39.8283, wheelchair: true, status: 'نشط', note: 'شاشات إرشادية متعددة اللغات' }
+    ];
+
+    const CATEGORY_OPTIONS = [
+      { id: 'elderly', label: { ar: 'كبير سن', en: 'Elderly', ur: 'بزرگ', id: 'Lansia', tr: 'Yaşlı', fr: 'Personne âgée', ms: 'Warga Emas', bn: 'বয়স্ক' }, icon: 'heart-handshake' },
+      { id: 'disability', label: { ar: 'شخص ذو إعاقة', en: 'Person with Disability', ur: 'معذور شخص', id: 'Disabilitas', tr: 'Engelli Birey', fr: 'Handicap', ms: 'OKU', bn: 'প্রতিবন্ধী' }, icon: 'accessibility' },
+      { id: 'hajj', label: { ar: 'حاج', en: 'Hajj Pilgrim', ur: 'حاجی', id: 'Jemaah Haji', tr: 'Hacı', fr: 'Pèlerin Hajj', ms: 'Jemaah Haji', bn: 'হাজি' }, icon: 'compass' },
+      { id: 'umrah', label: { ar: 'معتمر', en: 'Umrah Pilgrim', ur: 'معتمر', id: 'Jemaah Umrah', tr: 'Umreci', fr: 'Pèlerin Omra', ms: 'Jemaah Umrah', bn: 'ওমরাহ যাত্রী' }, icon: 'moon-star' }
+    ];
+
+    const NEED_OPTIONS = [
+      { id: 'visual', label: { ar: 'صعوبة بصرية', en: 'Visual Impairment', ur: 'بصارت کی کمزوری', id: 'Gangguan Penglihatan', tr: 'Görme Güçlüğü', fr: 'Déficience visuelle', ms: 'Masalah Penglihatan', bn: 'দৃষ্টি প্রতিবন্ধকতা' }, icon: 'eye-off' },
+      { id: 'hearing', label: { ar: 'صعوبة سمعية', en: 'Hearing Impairment', ur: 'سماعت کی کمزوری', id: 'Gangguan Pendengaran', tr: 'İşitme Güçlüğü', fr: 'Déficience auditive', ms: 'Masalah Pendengaran', bn: 'শ্রবণ প্রতিবন্ধকতা' }, icon: 'ear-off' },
+      { id: 'mobility', label: { ar: 'صعوبة حركية', en: 'Mobility Difficulty', ur: 'چلنے میں دشواری', id: 'Kesulitan Mobilitas', tr: 'Hareket Güçlüğü', fr: 'Mobilité réduite', ms: 'Masalah Pergerakan', bn: 'চলাফেরায় অসুবিধা' }, icon: 'footprints' },
+      { id: 'wheelchair', label: { ar: 'استخدام كرسي متحرك', en: 'Wheelchair User', ur: 'وہیل چیئر', id: 'Kursi Roda', tr: 'Tekerlekli Sandalye', fr: 'Fauteuil roulant', ms: 'Kerusi Roda', bn: 'হুইলচেয়ার' }, icon: 'accessibility' },
+      { id: 'none', label: { ar: 'لا توجد احتياجات خاصة', en: 'No Special Needs', ur: 'کوئی خاص ضرورت نہیں', id: 'Tidak Ada', tr: 'Özel İhtiyaç Yok', fr: 'Aucun besoin', ms: 'Tiada Keperluan', bn: 'কোনো বিশেষ প্রয়োজন নেই' }, icon: 'check-circle-2' }
+    ];
+
+    // =========================================================
+    // 3. STATE MANAGEMENT
+    // =========================================================
+    const DEFAULT_STATE = {
+      screen: 'splash',
+      onboardingStep: 1,
+      lang: 'ar',
+      mapMode: '3d', // '3d' | '2d'
+      profile: {
+        name: '',
+        categories: ['elderly'],
+        needs: ['mobility'],
+        fontSize: 'normal',
+        guidanceMode: 'both',
+        volume: 85,
+        vibration: true,
+        highContrast: false,
+        elderlySimpleMode: true,
+        onboarded: false
+      },
+      currentLocation: { lat: 21.4193, lng: 39.8256, label: 'ساحة وقف الملك عبدالعزيز — نقطة الانطلاق' },
+      selectedDestinationId: 'haram_king_abdulaziz',
+      selectedRouteType: 'comfortable',
+      searchQuery: '',
+      facilityFilter: 'all',
+      suitableOnly: false,
+      navigation: { active: false, stepIndex: 0, arMode: false, simRunning: false, cameraActive: false, cameraError: false },
+      offline: {
+        isOffline: false,
+        packs: [
+          { id: 'pack_haram', name: 'المسجد الحرام والساحات المحيطة', size: '42 MB', lastUpdated: '2026-12-05 03:30', downloaded: true },
+          { id: 'pack_central', name: 'المنطقة المركزية وأبراج الساعة وأجياد', size: '28 MB', lastUpdated: '2026-12-04 21:15', downloaded: true },
+          { id: 'pack_jabal', name: 'منطقة جبل عمر وطريق إبراهيم الخليل', size: '19 MB', lastUpdated: 'لم يتم التنزيل', downloaded: false }
+        ]
+      },
+      companion: {
+        inviteCode: 'MRF-7482',
+        sharing: false,
+        consentGiven: false,
+        durationMin: 60,
+        lastUpdated: null,
+        companions: [
+          { id: 'c1', name: 'أحمد العبدالله', relation: 'مرافق رئيسي', accepted: true, status: 'متصل' },
+          { id: 'c2', name: 'سارة محمد', relation: 'مرافقة', accepted: false, status: 'بانتظار القبول' }
+        ]
+      },
+      chatHistory: [
+        { sender: 'bot', text: 'السلام عليكم ورحمة الله وبركاته. أنا «مرافقك» الذكي. أسعد بمساعدتك في إيجاد المسار المريح، أقرب مصعد، أو نقطة استراحة تناسب احتياجاتك.', actionDestId: null }
+      ]
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem('morafeq_app_state_v2');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            ...DEFAULT_STATE, ...parsed,
+            profile: { ...DEFAULT_STATE.profile, ...(parsed.profile || {}) },
+            offline: { ...DEFAULT_STATE.offline, ...(parsed.offline || {}) },
+            companion: { ...DEFAULT_STATE.companion, ...(parsed.companion || {}) }
+          };
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    let state = loadState();
+    let routeMapInstance = null, navMapInstance = null, servicesMapInstance = null, companionMapInstance = null;
+    let threeAnimId = null;
+    let simTimer = null;
+    let arCameraStream = null;
+
+    function saveState() {
+      try { localStorage.setItem('morafeq_app_state_v2', JSON.stringify(state)); } catch (e) {}
+    }
+
+    function t(key) {
+      return (I18N[state.lang] && I18N[state.lang][key]) || I18N.ar[key] || key;
+    }
+
+    function applyAccessibilityPreferences() {
+      const html = document.documentElement;
+      const dir = (I18N[state.lang] && I18N[state.lang].dir) || 'rtl';
+      html.setAttribute('dir', dir);
+      html.setAttribute('lang', state.lang);
+      html.setAttribute('data-font-scale', state.profile.fontSize || 'normal');
+      html.setAttribute('data-contrast', state.profile.highContrast ? 'high' : 'normal');
+    }
+
+    // =========================================================
+    // 4. ALERTS, SPEECH & LIVE CAMERA CONTROL
+    // =========================================================
+    function showToast(title, body, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'bg-white border-r-4 border-[#065F46] text-gray-800',
+        warn: 'bg-amber-50 border-r-4 border-amber-500 text-amber-900',
+        success: 'bg-emerald-50 border-r-4 border-emerald-600 text-emerald-900',
+        danger: 'bg-red-50 border-r-4 border-red-600 text-red-900'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto p-3 rounded-xl shadow-lg border border-gray-200 flex items-start gap-2.5 text-sm ${colors[type] || colors.info}`;
+      el.innerHTML = `
+        <div class="flex-1"><div class="font-bold text-xs">${title}</div><div class="text-xs opacity-90 mt-0.5">${body}</div></div>
+        <button class="text-xs opacity-60 hover:opacity-100 px-1" onclick="this.parentElement.remove()">✕</button>
+      `;
+      container.appendChild(el);
+      if (state.profile.vibration && navigator.vibrate) {
+        try { navigator.vibrate(type === 'warn' ? [120, 60, 120] : [80]); } catch (e) {}
+      }
+      if (state.profile.needs.includes('hearing')) el.classList.add('visual-alert-flash');
+      setTimeout(() => { if (el.parentElement) el.remove(); }, 5000);
+    }
+
+    function speakText(text) {
+      if (state.profile.guidanceMode === 'visual' || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utt = new SpeechSynthesisUtterance(text);
+        const langMap = { ar: 'ar-SA', en: 'en-US', ur: 'ur-PK', id: 'id-ID', tr: 'tr-TR', fr: 'fr-FR', ms: 'ms-MY', bn: 'bn-BD' };
+        utt.lang = langMap[state.lang] || 'ar-SA';
+        utt.volume = Math.max(0.1, (state.profile.volume || 80) / 100);
+        utt.rate = state.profile.categories.includes('elderly') ? 0.9 : 1.0;
+        window.speechSynthesis.speak(utt);
+      } catch (e) {}
+    }
+
+    function stopARCamera() {
+      if (arCameraStream) {
+        arCameraStream.getTracks().forEach(tr => tr.stop());
+        arCameraStream = null;
+      }
+      state.navigation.cameraActive = false;
+    }
+
+    window.startARCamera = async function() {
+      stopARCamera();
+      state.navigation.cameraError = false;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        state.navigation.cameraError = true;
+        render();
+        showToast('الكاميرا غير مدعومة', 'المتصفح الحالي لا يدعم الوصول المباشر للكاميرا، تم عرض المحاكاة التوضيحية.', 'warn');
+        return;
+      }
+      try {
+        arCameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+        state.navigation.cameraActive = true;
+        render();
+        const vid = document.getElementById('ar-video');
+        if (vid) {
+          vid.srcObject = arCameraStream;
+          vid.play().catch(() => {});
+        }
+        showToast('تم فتح الكاميرا', 'عدسة الواقع المعزز نشطة الآن.', 'success');
+      } catch (err) {
+        state.navigation.cameraActive = false;
+        state.navigation.cameraError = true;
+        render();
+        showToast('تعذر فتح الكاميرا', 'تم رفض الإذن أو لا توجد كاميرا متصلة، يتم عرض المحاكاة التفاعلية.', 'warn');
+      }
+    };
+
+    function openModal(html) {
+      document.getElementById('modal-content').innerHTML = html;
+      document.getElementById('modal-overlay').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+    window.closeModal = function() { document.getElementById('modal-overlay').classList.add('hidden'); };
+
+    // =========================================================
+    // 5. THREE.JS 3D MAKKAH PRECINCT MAP ENGINE
+    // =========================================================
+    function latLngTo3D(lat, lng) {
+      // Center on Kaaba (21.4225, 39.8262)
+      const scale = 3200;
+      const x = (lng - 39.8262) * scale;
+      const z = -(lat - 21.4225) * scale;
+      return { x, z };
+    }
+
+    function init3DMap(containerId, { dest = null, routes = [], selectedType = 'comfortable', facilities = [], userPos = null, stepIdx = 0 }) {
+      const el = document.getElementById(containerId);
+      if (!el || typeof THREE === 'undefined') return;
+      if (threeAnimId) { cancelAnimationFrame(threeAnimId); threeAnimId = null; }
+      el.innerHTML = '';
+
+      const w = el.clientWidth || 400;
+      const h = el.clientHeight || 280;
+
+      const scene = new THREE.Scene();
+      const bgHex = state.profile.highContrast ? 0x0B0F19 : 0xEFE7D8;
+      scene.background = new THREE.Color(bgHex);
+      scene.fog = new THREE.Fog(bgHex, 24, 60);
+
+      const camera = new THREE.PerspectiveCamera(44, w / h, 0.1, 120);
+      let camTheta = 0.55, camPhi = 0.82, camDist = 15.5;
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.domElement.style.touchAction = 'none';
+      renderer.domElement.style.display = 'block';
+      el.appendChild(renderer.domElement);
+
+      // Floating HTML labels overlay
+      const labelLayer = document.createElement('div');
+      labelLayer.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden;';
+      el.appendChild(labelLayer);
+
+      const labels = [];
+      function addLabel3D(text, x, y, z, bg = 'rgba(6,95,70,0.9)', color = '#fff') {
+        const tag = document.createElement('div');
+        tag.textContent = text;
+        tag.style.cssText = `position:absolute;transform:translate(-50%,-100%);background:${bg};color:${color};font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.2);border:1px solid rgba(255,255,255,0.4);`;
+        labelLayer.appendChild(tag);
+        labels.push({ tag, pos: new THREE.Vector3(x, y, z) });
+      }
+
+      // Lights
+      scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+      const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.95);
+      dirLight.position.set(14, 24, 12);
+      scene.add(dirLight);
+
+      // Ground Courtyard Plane + Grid
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(60, 60),
+        new THREE.MeshLambertMaterial({ color: state.profile.highContrast ? 0x1E293B : 0xF7F3EB })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      scene.add(ground);
+
+      const grid = new THREE.GridHelper(50, 26, 0xC8A24A, 0xDDD4C2);
+      grid.position.y = 0.02;
+      scene.add(grid);
+
+      // Al-Masjid Al-Haram 3D Complex (Outer & Inner Arcades + Mataf + Mas'a)
+      const haramOuter = new THREE.Mesh(
+        new THREE.CylinderGeometry(5.8, 6.0, 0.95, 36, 1, true),
+        new THREE.MeshLambertMaterial({ color: 0xE6DFCC, side: THREE.DoubleSide })
+      );
+      haramOuter.position.set(0, 0.48, 0);
+      scene.add(haramOuter);
+
+      const haramRoof = new THREE.Mesh(
+        new THREE.RingGeometry(4.3, 5.9, 36),
+        new THREE.MeshLambertMaterial({ color: 0xDCD3BE, side: THREE.DoubleSide })
+      );
+      haramRoof.rotation.x = -Math.PI / 2;
+      haramRoof.position.y = 0.96;
+      scene.add(haramRoof);
+
+      // Safa-Marwah Mas'a Corridor (East side)
+      const masa = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 0.85, 7.2),
+        new THREE.MeshLambertMaterial({ color: 0xE2DAC6 })
+      );
+      masa.position.set(5.4, 0.43, -0.5);
+      scene.add(masa);
+
+      const mataf = new THREE.Mesh(
+        new THREE.CylinderGeometry(4.2, 4.2, 0.06, 36),
+        new THREE.MeshLambertMaterial({ color: 0xFFFFFF })
+      );
+      mataf.position.set(0, 0.04, 0);
+      scene.add(mataf);
+
+      // Kaaba
+      const kaaba = new THREE.Mesh(
+        new THREE.BoxGeometry(0.95, 1.15, 0.95),
+        new THREE.MeshLambertMaterial({ color: 0x111827 })
+      );
+      kaaba.position.set(0, 0.6, 0);
+      scene.add(kaaba);
+      const kiswaBand = new THREE.Mesh(
+        new THREE.BoxGeometry(0.98, 0.15, 0.98),
+        new THREE.MeshLambertMaterial({ color: 0xD4AF37 })
+      );
+      kiswaBand.position.set(0, 0.88, 0);
+      scene.add(kiswaBand);
+      addLabel3D('الكعبة المشرفة', 0, 1.7, 0, 'rgba(17,24,39,0.9)', '#FACC15');
+
+      // Abraj Al-Bait Clock Tower (South)
+      const ctPos = latLngTo3D(21.4189, 39.8264);
+      const clockBase = new THREE.Mesh(
+        new THREE.BoxGeometry(2.4, 2.2, 1.8),
+        new THREE.MeshLambertMaterial({ color: 0xDDD6C7 })
+      );
+      clockBase.position.set(ctPos.x, 1.1, ctPos.z);
+      scene.add(clockBase);
+      const clockTower = new THREE.Mesh(
+        new THREE.BoxGeometry(1.4, 6.2, 1.4),
+        new THREE.MeshLambertMaterial({ color: 0xCFC7B6 })
+      );
+      clockTower.position.set(ctPos.x, 3.1, ctPos.z);
+      scene.add(clockTower);
+      const clockFace = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.55, 0.55, 1.46, 16),
+        new THREE.MeshLambertMaterial({ color: 0xFDE68A })
+      );
+      clockFace.rotation.x = Math.PI / 2;
+      clockFace.position.set(ctPos.x, 5.2, ctPos.z);
+      scene.add(clockFace);
+      const clockSpire = new THREE.Mesh(
+        new THREE.ConeGeometry(0.45, 1.8, 8),
+        new THREE.MeshLambertMaterial({ color: 0xC8A24A })
+      );
+      clockSpire.position.set(ctPos.x, 7.1, ctPos.z);
+      scene.add(clockSpire);
+      addLabel3D('أبراج الساعة', ctPos.x, 8.3, ctPos.z, 'rgba(200,162,74,0.95)', '#111827');
+
+      // Jabal Omar Towers (West)
+      const joPos = latLngTo3D(21.4216, 39.8212);
+      [-1.2, 0.6].forEach((dz, i) => {
+        const tower = new THREE.Mesh(
+          new THREE.BoxGeometry(1.2, 3.6 + i * 0.8, 1.2),
+          new THREE.MeshLambertMaterial({ color: 0xCBD5E1 })
+        );
+        tower.position.set(joPos.x, (3.6 + i * 0.8) / 2, joPos.z + dz);
+        scene.add(tower);
+      });
+      addLabel3D('جبل عمر', joPos.x, 4.9, joPos.z, 'rgba(51,65,85,0.9)', '#fff');
+
+      // Draw 3D Routes as elevated colored tubes
+      routes.forEach(r => {
+        const pts = r.coords.map(([la, ln]) => {
+          const p = latLngTo3D(la, ln);
+          return new THREE.Vector3(p.x, r.type === selectedType ? 0.38 : 0.18, p.z);
+        });
+        if (pts.length >= 2) {
+          const curve = new THREE.CatmullRomCurve3(pts);
+          const tube = new THREE.Mesh(
+            new THREE.TubeGeometry(curve, 32, r.type === selectedType ? 0.17 : 0.08, 8, false),
+            new THREE.MeshLambertMaterial({ color: r.color, transparent: true, opacity: r.type === selectedType ? 1.0 : 0.45 })
+          );
+          scene.add(tube);
+        }
+      });
+
+      // Facilities 3D Pins
+      facilities.forEach(f => {
+        const p = latLngTo3D(f.lat, f.lng);
+        const pin = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.18, 0.06, 0.75, 12),
+          new THREE.MeshLambertMaterial({ color: 0xC8A24A })
+        );
+        pin.position.set(p.x, 0.48, p.z);
+        scene.add(pin);
+      });
+
+      // Destination Beacon
+      if (dest) {
+        const dp = latLngTo3D(dest.lat, dest.lng);
+        const beacon = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.45),
+          new THREE.MeshLambertMaterial({ color: 0x065F46 })
+        );
+        beacon.position.set(dp.x, 1.2, dp.z);
+        scene.add(beacon);
+        addLabel3D('الوجهة', dp.x, 2.0, dp.z, 'rgba(6,95,70,0.95)', '#FACC15');
+      }
+
+      // User Location Sphere
+      const up = userPos ? latLngTo3D(userPos[0], userPos[1]) : latLngTo3D(state.currentLocation.lat, state.currentLocation.lng);
+      const userSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(0.32, 16, 16),
+        new THREE.MeshLambertMaterial({ color: 0x10B981 })
+      );
+      userSphere.position.set(up.x, 0.48, up.z);
+      scene.add(userSphere);
+      addLabel3D('موقعك', up.x, 1.25, up.z, 'rgba(16,185,129,0.95)', '#fff');
+
+      // Orbit interaction (mouse + touch)
+      let dragging = false, lastX = 0, lastY = 0;
+      const dom = renderer.domElement;
+      dom.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+      window.addEventListener('pointerup', () => { dragging = false; });
+      dom.addEventListener('pointermove', e => {
+        if (!dragging) return;
+        camTheta -= (e.clientX - lastX) * 0.01;
+        camPhi = Math.max(0.35, Math.min(1.35, camPhi - (e.clientY - lastY) * 0.008));
+        lastX = e.clientX; lastY = e.clientY;
+      });
+      dom.addEventListener('wheel', e => {
+        e.preventDefault();
+        camDist = Math.max(8, Math.min(30, camDist + e.deltaY * 0.01));
+      }, { passive: false });
+
+      el._zoomIn = () => { camDist = Math.max(8, camDist - 2.5); };
+      el._zoomOut = () => { camDist = Math.min(30, camDist + 2.5); };
+      el._resetView = () => { camTheta = 0.55; camPhi = 0.82; camDist = 15.5; };
+
+      // Responsive resize
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => {
+          const nw = el.clientWidth, nh = el.clientHeight;
+          if (nw > 0 && nh > 0) {
+            camera.aspect = nw / nh;
+            camera.updateProjectionMatrix();
+            renderer.setSize(nw, nh);
+          }
+        });
+        ro.observe(el);
+      }
+
+      let tClock = 0;
+      const projVec = new THREE.Vector3();
+      function animate() {
+        threeAnimId = requestAnimationFrame(animate);
+        tClock += 0.03;
+        userSphere.scale.setScalar(1 + Math.sin(tClock * 2) * 0.15);
+        camera.position.x = camDist * Math.sin(camPhi) * Math.sin(camTheta);
+        camera.position.y = camDist * Math.cos(camPhi);
+        camera.position.z = camDist * Math.sin(camPhi) * Math.cos(camTheta);
+        camera.lookAt(0, 0.5, 0);
+        renderer.render(scene, camera);
+
+        const cw = el.clientWidth || w, ch = el.clientHeight || h;
+        labels.forEach(item => {
+          projVec.copy(item.pos).project(camera);
+          if (projVec.z < 1) {
+            const sx = (projVec.x * 0.5 + 0.5) * cw;
+            const sy = (-projVec.y * 0.5 + 0.5) * ch;
+            item.tag.style.left = sx + 'px';
+            item.tag.style.top = sy + 'px';
+            item.tag.style.display = (sx >= -20 && sx <= cw + 20 && sy >= 0 && sy <= ch + 20) ? 'block' : 'none';
+          } else {
+            item.tag.style.display = 'none';
+          }
+        });
+      }
+      animate();
+    }
+
+    // =========================================================
+    // 6. ROUTE CALCULATION ENGINE
+    // =========================================================
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000, toRad = d => d * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    function computeSmartRoutes(dest) {
+      const start = state.currentLocation;
+      const straight = Math.max(120, haversineMeters(start.lat, start.lng, dest.lat, dest.lng));
+      const needs = state.profile.needs || [];
+      const cats = state.profile.categories || [];
+      const isWheelchair = needs.includes('wheelchair');
+      const isMobility = needs.includes('mobility') || cats.includes('elderly');
+      const isVisual = needs.includes('visual');
+
+      const midLat = (start.lat + dest.lat) / 2, midLng = (start.lng + dest.lng) / 2;
+      const fastestCoords = [[start.lat, start.lng], [midLat + 0.0004, midLng - 0.0006], [dest.lat, dest.lng]];
+      const shortestCoords = [[start.lat, start.lng], [midLat, midLng], [dest.lat, dest.lng]];
+      const comfortableCoords = [[start.lat, start.lng], [start.lat + 0.0003, start.lng + 0.0007], [midLat - 0.0002, midLng + 0.0009], [dest.lat - 0.0002, dest.lng + 0.0003], [dest.lat, dest.lng]];
+
+      let comfortableReason = 'يمر عبر ممرات مظللة ومستوية مع نقاط استراحة قريبة ويقلل الإجهاد البدني.';
+      let comfortableFacilities = ['نقاط استراحة مظللة', 'مقاعد جلوس', 'مياه مبردة'];
+
+      if (isWheelchair) {
+        comfortableReason = 'مخصص لمستخدمي الكراسي المتحركة: يتجنب السلالم كليًا ويمر عبر المنحدرات والمصاعد المهيأة.';
+        comfortableFacilities = ['منحدرات ٥٪', 'مصاعد واسعة', 'بوابة مهيأة'];
+      } else if (isVisual) {
+        comfortableReason = 'مخصص لذوي الصعوبات البصرية: مسار واضح قليل التفرعات مع إرشاد صوتي متتابع.';
+        comfortableFacilities = ['توجيه صوتي', 'أرضيات مستوية', 'نقاط مساندة'];
+      } else if (isMobility) {
+        comfortableReason = 'مراعاةً لكبار السن وصعوبات الحركة: يقلل المشي المتصل ويوفر نقاط استراحة.';
+        comfortableFacilities = ['مصاعد متاحة', 'مقاعد استراحة', 'ساحات مظللة'];
+      }
+
+      const speedWalk = isMobility || isWheelchair ? 45 : 65;
+      const fastDist = Math.round(straight * 1.15), shortDist = Math.round(straight * 1.02), comfDist = Math.round(straight * 1.24);
+
+      return [
+        {
+          type: 'comfortable', title: t('comfortableRoute'), badge: t('badgeBest'), color: '#065F46',
+          distanceM: comfDist, timeMin: Math.max(2, Math.round(comfDist / speedWalk)), ease: 'عالية جدًا',
+          facilities: comfortableFacilities, reason: comfortableReason, coords: comfortableCoords,
+          steps: [
+            { text: 'اتجه للأمام عبر الساحة المظللة المستوية', dist: Math.round(comfDist * 0.3), icon: 'arrow-up', facility: 'مسار مستوٍ' },
+            { text: isWheelchair ? 'استخدم المنحدر المهيأ على اليمين' : 'المصعد ونقطة الاستراحة أمامك', dist: Math.round(comfDist * 0.35), icon: 'arrow-right', facility: isWheelchair ? 'منحدر ٥٪' : 'نقطة استراحة' },
+            { text: 'واصل السير نحو البوابة المهيأة', dist: Math.round(comfDist * 0.25), icon: 'arrow-up', facility: 'بوابة مهيأة' },
+            { text: `${dest.name[state.lang] || dest.name.ar}`, dist: Math.round(comfDist * 0.1), icon: 'map-pin', facility: 'الوصول' }
+          ]
+        },
+        {
+          type: 'fastest', title: t('fastestRoute'), badge: t('badgeFast'), color: '#2563EB',
+          distanceM: fastDist, timeMin: Math.max(1, Math.round(fastDist / 75)), ease: isWheelchair ? 'متوسطة' : 'جيدة',
+          facilities: ['سلالم كهربائية', 'مسار مباشر'], reason: 'يتفادى مناطق التجمع البطيئة للوصول بأسرع وقت متوقع.', coords: fastestCoords,
+          steps: [
+            { text: 'انطلق عبر الممر المباشر السريع', dist: Math.round(fastDist * 0.45), icon: 'arrow-up', facility: 'ممر مباشر' },
+            { text: 'اتجه يسارًا عند تقاطع الساحة', dist: Math.round(fastDist * 0.4), icon: 'arrow-left', facility: 'إرشاد مروري' },
+            { text: `${dest.name[state.lang] || dest.name.ar}`, dist: Math.round(fastDist * 0.15), icon: 'map-pin', facility: 'الوصول' }
+          ]
+        },
+        {
+          type: 'shortest', title: t('shortestRoute'), badge: t('badgeShort'), color: '#D97706',
+          distanceM: shortDist, timeMin: Math.max(2, Math.round(shortDist / 60)), ease: isWheelchair ? 'منخفضة (درج)' : 'متوسطة',
+          facilities: ['أقصر خط مستقيم'], reason: 'يقلل المسافة المقطوعة بالأمتار، لكنه لا يعطي الأولوية للمصاعد.', coords: shortestCoords,
+          steps: [
+            { text: 'تابع للأمام في المسار المختصر', dist: Math.round(shortDist * 0.5), icon: 'arrow-up', facility: 'طريق مختصر' },
+            { text: 'اعبر الدرج المؤدي للساحة الأمامية', dist: Math.round(shortDist * 0.35), icon: 'arrow-up', facility: 'درج' },
+            { text: `${dest.name[state.lang] || dest.name.ar}`, dist: Math.round(shortDist * 0.15), icon: 'map-pin', facility: 'الوصول' }
+          ]
+        }
+      ];
+    }
+
+    // =========================================================
+    // 7. SCREEN RENDERERS
+    // =========================================================
+    function navigateTo(screen) {
+      if (simTimer && screen !== 'navigation') { clearInterval(simTimer); simTimer = null; state.navigation.simRunning = false; }
+      if (screen !== 'navigation') stopARCamera();
+      state.screen = screen;
+      saveState();
+      render();
+    }
+
+    function render() {
+      applyAccessibilityPreferences();
+      const container = document.getElementById('screen-container');
+      const bottomNav = document.getElementById('bottom-nav');
+
+      if (state.screen === 'splash' || state.screen === 'onboarding') {
+        bottomNav.classList.add('hidden');
+        container.classList.remove('pb-20');
+      } else {
+        bottomNav.classList.remove('hidden');
+        container.classList.add('pb-20');
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const active = btn.dataset.nav === state.screen || (state.screen === 'navigation' && btn.dataset.nav === 'routes');
+          btn.classList.toggle('text-[#065F46]', active);
+          btn.classList.toggle('bg-[#ECFDF5]', active);
+          btn.classList.toggle('text-gray-500', !active);
+        });
+      }
+
+      document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+
+      switch (state.screen) {
+        case 'splash': renderSplash(container); break;
+        case 'onboarding': renderOnboarding(container); break;
+        case 'home': renderHome(container); break;
+        case 'routes': renderRoutes(container); break;
+        case 'navigation': renderNavigation(container); break;
+        case 'services': renderServices(container); break;
+        case 'assistant': renderAssistant(container); break;
+        case 'companion': renderCompanion(container); break;
+        case 'settings': renderSettings(container); break;
+        default: renderHome(container);
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // --- A. SPLASH ---
+    function renderSplash(container) {
+      container.innerHTML = `
+        <div class="flex-1 flex flex-col justify-between p-5 bg-gradient-to-b from-white via-[#F7F3EB] to-[#EFE7D8] min-h-screen">
+          <div class="flex justify-between items-center pt-1">
+            <span class="text-[11px] font-bold px-3 py-1 rounded-full bg-[#065F46]/10 text-[#065F46]">${t('hackathonBadge')}</span>
+            <span class="text-xs text-[#C8A24A] font-bold">3D • AR • 8 Langs</span>
+          </div>
+
+          <div class="flex flex-col items-center text-center my-auto py-4">
+            <div class="w-32 h-32 rounded-3xl bg-white p-2 shadow-xl border-2 border-[#C8A24A]/40 mb-5 flex items-center justify-center overflow-hidden">
+              <img src="data:image/jpeg;base64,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" alt="MORAFEQ" class="w-full h-full object-contain rounded-2xl" />
+            </div>
+            <h1 class="text-3xl font-extrabold text-[#065F46] tracking-tight">${t('appName')}</h1>
+            <p class="text-base font-bold text-[#C8A24A] tracking-widest mt-0.5">${t('appSub')}</p>
+            <p class="text-sm font-semibold text-gray-700 mt-3 px-4">${t('splashPhrase')}</p>
+            <p class="text-xs text-gray-500 mt-1.5 max-w-xs leading-relaxed">${t('tagline')}</p>
+          </div>
+
+          <div class="space-y-3 pb-3">
+            <div class="bg-white/90 rounded-2xl p-3 border border-[#E5E0D5]">
+              <div class="text-xs font-bold text-gray-500 mb-2 flex items-center gap-1.5">
+                <i data-lucide="globe" class="w-4 h-4 text-[#065F46]"></i>
+                <span>${t('selectLang')}</span>
+              </div>
+              <div class="grid grid-cols-4 gap-1.5">
+                ${LANG_LIST.map(l => `
+                  <button onclick="setLanguage('${l.code}')" class="py-2 px-1 rounded-xl text-[11px] font-bold border transition ${state.lang === l.code ? 'bg-[#065F46] text-white border-[#065F46]' : 'bg-[#F7F3EB] text-gray-700 border-[#E5E0D5] hover:border-[#065F46]'}">
+                    ${l.label}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <button onclick="handleStartJourney()" class="btn-primary w-full py-3.5 rounded-2xl font-extrabold text-base shadow-lg flex items-center justify-center gap-2">
+              <span>${t('startJourney')}</span>
+              <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    window.setLanguage = function(code) { state.lang = code; saveState(); render(); };
+    window.handleStartJourney = function() {
+      if (state.profile.onboarded) navigateTo('home');
+      else { state.onboardingStep = 1; navigateTo('onboarding'); }
+    };
+
+    // --- B. ONBOARDING ---
+    function renderOnboarding(container) {
+      const step = state.onboardingStep;
+      let bodyHtml = '';
+      if (step === 1) {
+        bodyHtml = `
+          <h2 class="text-xl font-extrabold text-[#065F46] mb-1">${t('onboard1Title')}</h2>
+          <p class="text-xs text-gray-500 mb-4">${t('onboard1Sub')}</p>
+          <div class="mb-4">
+            <label class="block text-xs font-bold text-gray-700 mb-1">${t('nameOptional')}</label>
+            <input type="text" id="onboard-name" value="${state.profile.name || ''}" placeholder="${t('namePlaceholder')}" class="w-full p-3 rounded-xl border border-[#E5E0D5] bg-white text-sm focus:outline-none focus:border-[#065F46]" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            ${CATEGORY_OPTIONS.map(cat => {
+              const selected = state.profile.categories.includes(cat.id);
+              return `
+                <button onclick="toggleCategory('${cat.id}')" class="p-4 rounded-2xl border-2 text-center flex flex-col items-center gap-2 transition ${selected ? 'border-[#065F46] bg-[#ECFDF5] text-[#065F46]' : 'border-[#E5E0D5] bg-white text-gray-700'}">
+                  <i data-lucide="${cat.icon}" class="w-7 h-7 ${selected ? 'text-[#065F46]' : 'text-[#C8A24A]'}"></i>
+                  <span class="font-bold text-sm">${cat.label[state.lang] || cat.label.ar}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (step === 2) {
+        bodyHtml = `
+          <h2 class="text-xl font-extrabold text-[#065F46] mb-1">${t('onboard2Title')}</h2>
+          <p class="text-xs text-gray-500 mb-4">${t('onboard2Sub')}</p>
+          <div class="space-y-2.5">
+            ${NEED_OPTIONS.map(need => {
+              const selected = state.profile.needs.includes(need.id);
+              return `
+                <button onclick="toggleNeed('${need.id}')" class="w-full p-3.5 rounded-2xl border-2 flex items-center justify-between transition ${selected ? 'border-[#065F46] bg-[#ECFDF5] text-[#065F46]' : 'border-[#E5E0D5] bg-white text-gray-700'}">
+                  <div class="flex items-center gap-3">
+                    <i data-lucide="${need.icon}" class="w-6 h-6 ${selected ? 'text-[#065F46]' : 'text-[#C8A24A]'}"></i>
+                    <span class="font-bold text-sm">${need.label[state.lang] || need.label.ar}</span>
+                  </div>
+                  <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center ${selected ? 'border-[#065F46] bg-[#065F46] text-white' : 'border-gray-300'}">${selected ? '✓' : ''}</div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else {
+        bodyHtml = `
+          <h2 class="text-xl font-extrabold text-[#065F46] mb-1">${t('onboard3Title')}</h2>
+          <p class="text-xs text-gray-500 mb-4">${t('onboard3Sub')}</p>
+          <div class="space-y-4 bg-white p-4 rounded-2xl border border-[#E5E0D5]">
+            <div>
+              <label class="text-xs font-bold text-gray-700 block mb-2">${t('fontSize')}</label>
+              <div class="grid grid-cols-3 gap-2">
+                ${[['normal',t('fontNormal')],['large',t('fontLarge')],['xlarge',t('fontXLarge')]].map(([val, lbl]) => `
+                  <button onclick="updatePref('fontSize', '${val}')" class="py-2 rounded-xl text-xs font-bold border ${state.profile.fontSize === val ? 'bg-[#065F46] text-white border-[#065F46]' : 'bg-[#F7F3EB] text-gray-700 border-[#E5E0D5]'}">${lbl}</button>
+                `).join('')}
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-gray-700 block mb-2">${t('guidancePref')}</label>
+              <div class="grid grid-cols-3 gap-2">
+                ${[['voice',t('modeVoice')],['visual',t('modeVisual')],['both',t('modeBoth')]].map(([val, lbl]) => `
+                  <button onclick="updatePref('guidanceMode', '${val}')" class="py-2 rounded-xl text-xs font-bold border ${state.profile.guidanceMode === val ? 'bg-[#065F46] text-white border-[#065F46]' : 'bg-[#F7F3EB] text-gray-700 border-[#E5E0D5]'}">${lbl}</button>
+                `).join('')}
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-gray-700 flex justify-between mb-1"><span>${t('volumeLabel')}</span><span>${state.profile.volume}%</span></label>
+              <input type="range" min="10" max="100" value="${state.profile.volume}" oninput="updatePref('volume', Number(this.value))" class="w-full accent-[#065F46]" />
+            </div>
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-sm font-bold text-gray-700">${t('vibrationLabel')}</span>
+              <button onclick="updatePref('vibration', ${!state.profile.vibration})" class="w-12 h-7 rounded-full transition p-1 ${state.profile.vibration ? 'bg-[#065F46]' : 'bg-gray-300'}">
+                <div class="w-5 h-5 rounded-full bg-white transition transform ${state.profile.vibration ? '-translate-x-5' : 'translate-x-0'}"></div>
+              </button>
+            </div>
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-sm font-bold text-gray-700">${t('contrastLabel')}</span>
+              <button onclick="updatePref('highContrast', ${!state.profile.highContrast})" class="w-12 h-7 rounded-full transition p-1 ${state.profile.highContrast ? 'bg-[#065F46]' : 'bg-gray-300'}">
+                <div class="w-5 h-5 rounded-full bg-white transition transform ${state.profile.highContrast ? '-translate-x-5' : 'translate-x-0'}"></div>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="flex-1 flex flex-col justify-between p-5 bg-[#F7F3EB] min-h-screen">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="text-xs font-bold text-[#065F46]">${t('stepOf')} ${step} ${t('ofWord')} 3</span>
+              <div class="flex gap-1.5">
+                ${[1,2,3].map(s => `<span class="h-2 rounded-full transition-all ${s <= step ? 'w-8 bg-[#065F46]' : 'w-3 bg-[#D1CBC0]'}"></span>`).join('')}
+              </div>
+            </div>
+            ${bodyHtml}
+          </div>
+          <div class="flex gap-3 pt-6 pb-2">
+            ${step > 1 ? `<button onclick="changeOnboardingStep(${step - 1})" class="px-5 py-3.5 rounded-2xl font-bold bg-white border border-[#E5E0D5] text-gray-700">${t('prevBtn')}</button>` : ''}
+            <button onclick="${step < 3 ? `changeOnboardingStep(${step + 1})` : 'finishOnboarding()'}" class="btn-primary flex-1 py-3.5 rounded-2xl font-extrabold shadow-md">
+              ${step < 3 ? t('nextBtn') : t('saveStartBtn')}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    window.toggleCategory = function(id) {
+      const nameInput = document.getElementById('onboard-name');
+      if (nameInput) state.profile.name = nameInput.value.trim();
+      const idx = state.profile.categories.indexOf(id);
+      if (idx >= 0) { if (state.profile.categories.length > 1) state.profile.categories.splice(idx, 1); }
+      else state.profile.categories.push(id);
+      saveState(); render();
+    };
+    window.toggleNeed = function(id) {
+      if (id === 'none') state.profile.needs = ['none'];
+      else {
+        state.profile.needs = state.profile.needs.filter(n => n !== 'none');
+        const idx = state.profile.needs.indexOf(id);
+        if (idx >= 0) { state.profile.needs.splice(idx, 1); if (state.profile.needs.length === 0) state.profile.needs = ['none']; }
+        else state.profile.needs.push(id);
+      }
+      saveState(); render();
+    };
+    window.updatePref = function(key, val) { state.profile[key] = val; saveState(); render(); };
+    window.changeOnboardingStep = function(next) {
+      const nameInput = document.getElementById('onboard-name');
+      if (nameInput) state.profile.name = nameInput.value.trim();
+      state.onboardingStep = next; saveState(); render();
+    };
+    window.finishOnboarding = function() {
+      state.profile.onboarded = true; saveState();
+      showToast('MORAFEQ', t('onboard3Sub'), 'success');
+      navigateTo('home');
+    };
+
+    // --- C. HOME ---
+    window.toggleElderlySimpleMode = function() {
+      state.profile.elderlySimpleMode = !state.profile.elderlySimpleMode;
+      if (state.profile.elderlySimpleMode) {
+        state.profile.fontSize = 'large';
+      }
+      saveState();
+      render();
+    };
+
+    function renderHome(container) {
+      const guestName = state.profile.name || t('defaultGuestName');
+      if (state.profile.elderlySimpleMode) {
+        container.innerHTML = `
+          <header class="bg-[#065F46] text-white p-5 rounded-b-3xl shadow-md">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-3">
+                <img src="data:image/jpeg;base64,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" alt="MORAFEQ" class="w-12 h-12 rounded-2xl bg-white p-1 object-contain" />
+                <div>
+                  <div class="text-sm text-emerald-200">${t('welcomeGuest')}</div>
+                  <div class="font-extrabold text-2xl leading-tight">${guestName}</div>
+                </div>
+              </div>
+              <button onclick="toggleElderlySimpleMode()" class="px-3 py-2 rounded-xl bg-white/15 text-white text-xs font-bold border border-white/25">
+                ${t('elderlyModeOff')}
+              </button>
+            </div>
+            <div class="bg-white/15 rounded-2xl px-4 py-2.5 text-sm font-bold flex items-center gap-2">
+              <i data-lucide="heart-handshake" class="w-5 h-5 text-[#FACC15]"></i>
+              <span>${t('elderlyModeOn')}</span>
+            </div>
+          </header>
+
+          <div class="p-4 space-y-4">
+            <button onclick="state.selectedRouteType='comfortable'; selectDestination('haram_king_abdulaziz')" class="w-full min-h-[82px] bg-[#065F46] text-white p-5 rounded-3xl shadow-lg flex items-center justify-between text-start active:scale-95 transition">
+              <div class="flex items-center gap-4">
+                <div class="w-14 h-14 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
+                  <i data-lucide="landmark" class="w-8 h-8 text-[#FACC15]"></i>
+                </div>
+                <div>
+                  <div class="text-xl font-extrabold">${t('goHaramBig')}</div>
+                  <div class="text-xs text-emerald-100 mt-0.5">المسار المريح • بدون سلالم</div>
+                </div>
+              </div>
+              <i data-lucide="chevron-left" class="w-7 h-7"></i>
+            </button>
+
+            <button onclick="state.selectedRouteType='comfortable'; selectDestination('hotel_clock_tower')" class="w-full min-h-[82px] bg-white border-2 border-[#065F46] text-[#065F46] p-5 rounded-3xl shadow-sm flex items-center justify-between text-start active:scale-95 transition">
+              <div class="flex items-center gap-4">
+                <div class="w-14 h-14 rounded-2xl bg-[#ECFDF5] flex items-center justify-center shrink-0">
+                  <i data-lucide="building-2" class="w-8 h-8 text-[#065F46]"></i>
+                </div>
+                <div>
+                  <div class="text-xl font-extrabold">${t('goHotelBig')}</div>
+                  <div class="text-xs text-gray-500 mt-0.5">أبراج الساعة • مصاعد مباشرة</div>
+                </div>
+              </div>
+              <i data-lucide="chevron-left" class="w-7 h-7"></i>
+            </button>
+
+            <div class="grid grid-cols-2 gap-3 pt-1">
+              <button onclick="navigateTo('companion')" class="min-h-[110px] bg-[#F7F3EB] border-2 border-[#C8A24A] p-4 rounded-3xl flex flex-col items-center justify-center gap-2 text-center active:scale-95 transition">
+                <i data-lucide="users" class="w-9 h-9 text-[#065F46]"></i>
+                <span class="text-base font-extrabold text-gray-900">${t('callFamilyBig')}</span>
+              </button>
+              <button onclick="navigateTo('assistant')" class="min-h-[110px] bg-[#F7F3EB] border-2 border-[#065F46]/30 p-4 rounded-3xl flex flex-col items-center justify-center gap-2 text-center active:scale-95 transition">
+                <i data-lucide="mic" class="w-9 h-9 text-[#065F46]"></i>
+                <span class="text-base font-extrabold text-gray-900">${t('talkAssistantBig')}</span>
+              </button>
+            </div>
+
+            <button onclick="locateUser()" class="w-full py-4 rounded-2xl bg-white border border-[#E5E0D5] text-base font-extrabold text-[#065F46] flex items-center justify-center gap-2 shadow-sm">
+              <i data-lucide="locate-fixed" class="w-6 h-6 text-[#C8A24A]"></i>
+              <span>${t('locateMe')}</span>
+            </button>
+          </div>
+        `;
+        return;
+      }
+      const query = (state.searchQuery || '').toLowerCase();
+      const filteredDests = DESTINATIONS.filter(d => {
+        const nm = (d.name[state.lang] || d.name.ar).toLowerCase();
+        return nm.includes(query) || d.desc.toLowerCase().includes(query);
+      });
+
+      const activeNeedsLabels = state.profile.needs
+        .map(id => NEED_OPTIONS.find(n => n.id === id))
+        .filter(Boolean)
+        .map(n => n.label[state.lang] || n.label.ar)
+        .join(' • ');
+
+      container.innerHTML = `
+        <header class="bg-[#065F46] text-white p-5 rounded-b-3xl shadow-md">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2.5">
+              <img src="data:image/jpeg;base64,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" alt="MORAFEQ" class="w-10 h-10 rounded-xl bg-white p-0.5 object-contain" />
+              <div>
+                <div class="text-xs text-emerald-200">${t('welcomeGuest')}</div>
+                <div class="font-extrabold text-lg leading-tight">${guestName}</div>
+              </div>
+            </div>
+            <button onclick="toggleOfflineMode()" class="px-3 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 ${state.offline.isOffline ? 'bg-amber-400 text-amber-950' : 'bg-white/15 text-white'}">
+              <i data-lucide="${state.offline.isOffline ? 'wifi-off' : 'wifi'}" class="w-3.5 h-3.5"></i>
+              <span>${state.offline.isOffline ? t('offlineActive') : t('offlineReady')}</span>
+            </button>
+          </div>
+
+          <div class="bg-white/10 rounded-xl px-3 py-2 text-xs text-emerald-100 flex items-center justify-between mb-3">
+            <span>${t('activeProfile')} <strong class="text-white">${activeNeedsLabels}</strong></span>
+            <div class="flex gap-2"><button onclick="toggleElderlySimpleMode()" class="bg-white/20 px-2 py-0.5 rounded-lg text-[11px] font-bold">الوضع المبسط</button><button onclick="navigateTo('settings')" class="underline text-[#FACC15] font-bold">${t('editBtn')}</button></div>
+          </div>
+
+          <div class="relative">
+            <input type="text" id="home-search" value="${state.searchQuery}" oninput="updateSearch(this.value)" placeholder="${t('searchPlaceholder')}" class="w-full py-3 px-4 pr-10 rounded-2xl text-gray-800 bg-white text-sm shadow-sm focus:outline-none" />
+            <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute top-3.5 right-3.5"></i>
+          </div>
+        </header>
+
+        <div class="p-4 space-y-5">
+          <div class="grid grid-cols-2 gap-3">
+            <button onclick="locateUser()" class="p-3.5 rounded-2xl bg-white border border-[#E5E0D5] shadow-sm flex items-center justify-center gap-2 font-bold text-sm text-[#065F46] hover:bg-[#ECFDF5] transition">
+              <i data-lucide="locate-fixed" class="w-5 h-5 text-[#C8A24A]"></i>
+              <span>${t('locateMe')}</span>
+            </button>
+            <button onclick="navigateTo('routes')" class="btn-primary p-3.5 rounded-2xl shadow-sm flex items-center justify-center gap-2 font-extrabold text-sm">
+              <i data-lucide="navigation" class="w-5 h-5"></i>
+              <span>${t('startNav')}</span>
+            </button>
+          </div>
+
+          <div class="card-beige rounded-2xl p-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-[#065F46]/10 flex items-center justify-center text-[#065F46]">
+                <i data-lucide="map-pin" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="text-xs text-gray-500 font-semibold">${t('currentLocLabel')}</div>
+                <div class="text-xs font-bold text-gray-800">${state.currentLocation.label}</div>
+              </div>
+            </div>
+            <button onclick="openOfflineModal()" class="text-xs font-bold text-[#065F46] bg-white px-2.5 py-1.5 rounded-lg border border-[#E5E0D5]">
+              ${t('offlineMapsBtn')}
+            </button>
+          </div>
+
+          <section>
+            <div class="flex items-center justify-between mb-2.5">
+              <h3 class="font-extrabold text-base text-[#065F46]">${t('popularDest')}</h3>
+              <button onclick="navigateTo('routes')" class="text-xs font-bold text-[#C8A24A]">${t('viewOnMap')}</button>
+            </div>
+            <div class="space-y-2.5">
+              ${filteredDests.map(d => `
+                <button onclick="selectDestination('${d.id}')" class="w-full text-start bg-white p-3.5 rounded-2xl border border-[#E5E0D5] hover:border-[#065F46] transition flex items-center justify-between shadow-sm">
+                  <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-[#ECFDF5] text-[#065F46] flex items-center justify-center shrink-0">
+                      <i data-lucide="${d.category === 'mosque' ? 'landmark' : (d.category === 'hotel' ? 'building-2' : 'flag')}" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                      <div class="font-bold text-sm text-gray-800">${d.name[state.lang] || d.name.ar}</div>
+                      <div class="text-xs text-gray-500 mt-0.5">${d.desc}</div>
+                      <div class="flex gap-1.5 mt-1.5">
+                        ${d.wheelchair ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold">${t('wheelchairTag')}</span>` : ''}
+                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#F7F3EB] text-gray-600 font-semibold">${t('restPointsTag')} ${d.restPoints}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <i data-lucide="chevron-left" class="w-5 h-5 text-gray-400 shrink-0"></i>
+                </button>
+              `).join('')}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    window.updateSearch = function(val) {
+      state.searchQuery = val;
+      renderHome(document.getElementById('screen-container'));
+      const input = document.getElementById('home-search');
+      if (input) { input.focus(); input.setSelectionRange(val.length, val.length); }
+      if (window.lucide) lucide.createIcons();
+    };
+
+    window.locateUser = function() {
+      if (navigator.geolocation && !state.offline.isOffline) {
+        showToast(t('locateMe'), 'GPS...', 'info');
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            const distFromHaram = haversineMeters(pos.coords.latitude, pos.coords.longitude, 21.4225, 39.8262);
+            if (distFromHaram > 15000) {
+              showToast('Makkah Demo Anchor', 'تم تثبيت نقطة الانطلاق عند ساحة أبراج الساعة لتجربة مسارات الحرم.', 'info');
+            } else {
+              state.currentLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'GPS Live' };
+              saveState(); render();
+            }
+          },
+          () => showToast('GPS', 'تم استخدام آخر موقع محفوظ في ساحة أبراج الساعة.', 'warn'),
+          { timeout: 4000 }
+        );
+      } else {
+        showToast(t('offlineActive'), t('currentLocLabel'), 'warn');
+      }
+    };
+
+    window.selectDestination = function(destId) { state.selectedDestinationId = destId; saveState(); navigateTo('routes'); };
+
+    // --- D. SMART ROUTES (WITH 3D & 2D TOGGLE) ---
+    function renderRoutes(container) {
+      const dest = DESTINATIONS.find(d => d.id === state.selectedDestinationId) || DESTINATIONS[0];
+      const routes = computeSmartRoutes(dest);
+
+      container.innerHTML = `
+        <header class="bg-white p-4 border-b border-[#E5E0D5] flex items-center justify-between sticky top-0 z-20">
+          <div>
+            <h2 class="font-extrabold text-base text-[#065F46]">${t('routesTitle')}</h2>
+            <p class="text-xs text-gray-500">${t('toWord')} ${dest.name[state.lang] || dest.name.ar}</p>
+          </div>
+          <select onchange="selectDestination(this.value)" class="text-xs font-bold bg-[#F7F3EB] border border-[#E5E0D5] rounded-xl px-2.5 py-2 max-w-[140px]">
+            ${DESTINATIONS.map(d => `<option value="${d.id}" ${d.id === dest.id ? 'selected' : ''}>${d.name[state.lang] || d.name.ar}</option>`).join('')}
+          </select>
+        </header>
+
+        <div class="p-4 space-y-4">
+          <!-- 3D / 2D Map Switcher -->
+          <div class="flex items-center justify-between">
+            <div class="inline-flex bg-[#F7F3EB] p-1 rounded-xl border border-[#E5E0D5]">
+              <button onclick="setMapMode('3d')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${state.mapMode === '3d' ? 'bg-[#065F46] text-white' : 'text-gray-600'}">${t('map3D')}</button>
+              <button onclick="setMapMode('2d')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${state.mapMode === '2d' ? 'bg-[#065F46] text-white' : 'text-gray-600'}">${t('map2D')}</button>
+            </div>
+            ${state.mapMode === '3d' ? `
+              <div class="flex gap-1.5">
+                <button onclick="document.getElementById('routes-map')._zoomIn && document.getElementById('routes-map')._zoomIn()" class="px-2.5 py-1 rounded-lg bg-white border border-[#E5E0D5] text-xs font-bold">+</button>
+                <button onclick="document.getElementById('routes-map')._zoomOut && document.getElementById('routes-map')._zoomOut()" class="px-2.5 py-1 rounded-lg bg-white border border-[#E5E0D5] text-xs font-bold">−</button><button onclick="document.getElementById('routes-map')._resetView && document.getElementById('routes-map')._resetView()" class="px-2.5 py-1 rounded-lg bg-white border border-[#E5E0D5] text-[11px] font-bold text-[#065F46]">${t('reset3DBtn')}</button>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="relative">
+            <div id="routes-map" class="map-box"></div>
+            ${state.mapMode === '3d' ? `
+              <div class="absolute bottom-2 left-2 z-[500] bg-black/60 text-white text-[10px] px-2.5 py-1 rounded-lg pointer-events-none">
+                ${t('drag3DHint')}
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="flex justify-around text-xs font-bold bg-white p-2.5 rounded-xl border border-[#E5E0D5]">
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#065F46]"></span>${t('comfortableRoute')}</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#2563EB]"></span>${t('fastestRoute')}</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#D97706]"></span>${t('shortestRoute')}</span>
+          </div>
+
+          <div class="space-y-3">
+            ${routes.map(r => {
+              const isSelected = state.selectedRouteType === r.type;
+              return `
+                <div onclick="previewRoute('${r.type}')" class="bg-white rounded-2xl p-4 border-2 transition cursor-pointer ${isSelected ? 'border-[#065F46] shadow-md' : 'border-[#E5E0D5]'}">
+                  <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-2">
+                      <span class="w-3.5 h-3.5 rounded-full" style="background:${r.color}"></span>
+                      <h3 class="font-extrabold text-sm text-gray-900">${r.title}</h3>
+                    </div>
+                    <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${r.type === 'comfortable' ? 'bg-[#ECFDF5] text-[#065F46]' : 'bg-[#F7F3EB] text-gray-700'}">${r.badge}</span>
+                  </div>
+                  <div class="grid grid-cols-3 gap-2 text-center bg-[#F7F3EB] rounded-xl p-2.5 my-2">
+                    <div><div class="text-[11px] text-gray-500">${t('distance')}</div><div class="font-extrabold text-sm text-gray-800">${r.distanceM} ${t('meterUnit')}</div></div>
+                    <div><div class="text-[11px] text-gray-500">${t('estTime')}</div><div class="font-extrabold text-sm text-gray-800">${r.timeMin} ${t('minUnit')}</div></div>
+                    <div><div class="text-[11px] text-gray-500">${t('mobilityEase')}</div><div class="font-extrabold text-xs text-[#065F46]">${r.ease}</div></div>
+                  </div>
+                  <div class="text-xs text-gray-700 mb-2"><strong class="text-[#065F46]">${t('whyRecommended')}:</strong> ${r.reason}</div>
+                  <div class="flex flex-wrap gap-1.5 mb-3">
+                    ${r.facilities.map(f => `<span class="text-[11px] bg-white border border-[#E5E0D5] px-2 py-0.5 rounded-lg text-gray-700">${f}</span>`).join('')}
+                  </div>
+                  <button onclick="event.stopPropagation(); startNavigationWithRoute('${r.type}')" class="w-full py-2.5 rounded-xl font-bold text-sm transition ${r.type === 'comfortable' ? 'btn-primary' : 'bg-[#F7F3EB] text-[#065F46] hover:bg-[#EFE7D8]'}">
+                    ${t('selectThisRoute')}
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="text-[11px] text-gray-500 bg-white p-3 rounded-xl border border-[#E5E0D5] leading-relaxed">${t('dataDisclaimer')}</div>
+        </div>
+      `;
+
+      setTimeout(() => {
+        if (state.mapMode === '3d') {
+          init3DMap('routes-map', { dest, routes, selectedType: state.selectedRouteType, facilities: FACILITIES.slice(0, 6) });
+        } else {
+          initRoutesMap2D(dest, routes);
+        }
+      }, 60);
+    }
+
+    window.setMapMode = function(mode) { state.mapMode = mode; saveState(); render(); };
+
+    function initRoutesMap2D(dest, routes) {
+      const el = document.getElementById('routes-map');
+      if (!el || typeof L === 'undefined') return;
+      if (routeMapInstance) { routeMapInstance.remove(); routeMapInstance = null; }
+      routeMapInstance = L.map('routes-map').setView([21.4215, 39.8258], 16);
+      if (!state.offline.isOffline) {
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles © Esri', maxZoom: 19 }).addTo(routeMapInstance);
+      }
+      routes.forEach(r => {
+        const isSel = r.type === state.selectedRouteType;
+        L.polyline(r.coords, { color: r.color, weight: isSel ? 6 : 3.5, opacity: isSel ? 0.95 : 0.55 }).addTo(routeMapInstance);
+      });
+      L.circleMarker([state.currentLocation.lat, state.currentLocation.lng], { radius: 8, color: '#065F46', fillColor: '#10B981', fillOpacity: 1 }).addTo(routeMapInstance);
+      L.marker([dest.lat, dest.lng]).addTo(routeMapInstance).bindPopup(dest.name[state.lang] || dest.name.ar);
+    }
+
+    window.previewRoute = function(type) { state.selectedRouteType = type; saveState(); render(); };
+    window.startNavigationWithRoute = function(type) {
+      state.selectedRouteType = type;
+      state.navigation = { active: true, stepIndex: 0, arMode: false, simRunning: false, cameraActive: false, cameraError: false };
+      saveState();
+      const dest = DESTINATIONS.find(d => d.id === state.selectedDestinationId) || DESTINATIONS[0];
+      const route = computeSmartRoutes(dest).find(r => r.type === type);
+      speakText(route.steps[0].text);
+      navigateTo('navigation');
+    };
+
+    // --- E. NAVIGATION & LIVE AR CAMERA ---
+    function renderNavigation(container) {
+      const dest = DESTINATIONS.find(d => d.id === state.selectedDestinationId) || DESTINATIONS[0];
+      const route = computeSmartRoutes(dest).find(r => r.type === state.selectedRouteType) || computeSmartRoutes(dest)[0];
+      const idx = Math.min(state.navigation.stepIndex, route.steps.length - 1);
+      const currentStep = route.steps[idx];
+      const remDist = route.steps.slice(idx).reduce((acc, s) => acc + s.dist, 0);
+      const remTime = Math.max(1, Math.round((remDist / route.distanceM) * route.timeMin));
+      const isElderly = state.profile.categories.includes('elderly');
+      const isHearing = state.profile.needs.includes('hearing');
+
+      container.innerHTML = `
+        <header class="bg-[#065F46] text-white p-4 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <button onclick="navigateTo('routes')" class="p-1.5 rounded-lg bg-white/15"><i data-lucide="arrow-right" class="w-5 h-5"></i></button>
+            <div>
+              <div class="text-xs text-emerald-200">${route.title}</div>
+              <div class="font-bold text-sm truncate max-w-[190px]">${dest.name[state.lang] || dest.name.ar}</div>
+            </div>
+          </div>
+          <button onclick="toggleARMode()" class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 ${state.navigation.arMode ? 'bg-[#C8A24A] text-white' : 'bg-white text-[#065F46]'}">
+            <i data-lucide="camera" class="w-4 h-4"></i>
+            <span>AR</span>
+          </button>
+        </header>
+
+        <div class="p-4 space-y-4">
+          <div class="bg-[#065F46] text-white rounded-3xl p-5 shadow-lg ${isHearing ? 'visual-alert-flash' : ''}">
+            <div class="flex items-center gap-4">
+              <div class="w-16 h-16 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
+                <i data-lucide="${currentStep.icon}" class="w-9 h-9 text-[#FACC15]"></i>
+              </div>
+              <div class="flex-1">
+                <div class="text-xs text-emerald-200 font-semibold mb-1">${t('stepOf')} ${idx + 1} ${t('ofWord')} ${route.steps.length} • ${currentStep.facility}</div>
+                <div class="${isElderly ? 'text-xl' : 'text-lg'} font-extrabold leading-snug">${currentStep.text}</div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between mt-4 pt-3 border-t border-white/15 text-xs">
+              <span>${t('remainingDist')}: <strong>${remDist} ${t('meterUnit')}</strong></span>
+              <span><strong>${remTime} ${t('minUnit')}</strong></span>
+              <button onclick="speakText('${currentStep.text}')" class="bg-white/20 px-2.5 py-1 rounded-lg flex items-center gap-1">
+                <i data-lucide="volume-2" class="w-3.5 h-3.5"></i><span>${t('listenBtn')}</span>
+              </button>
+            </div>
+          </div>
+
+          ${state.navigation.arMode ? `
+            <div class="ar-backdrop rounded-2xl h-[270px] relative overflow-hidden flex flex-col justify-between p-4 text-white border-2 border-[#C8A24A]">
+              <video id="ar-video" autoplay playsinline muted class="absolute inset-0 w-full h-full object-cover ${state.navigation.cameraActive ? 'opacity-100' : 'opacity-0'}"></video>
+              <div class="relative z-10 flex items-center justify-between gap-2">
+                <div class="bg-black/65 backdrop-blur-sm text-[11px] px-2.5 py-1 rounded-xl border border-amber-400/50 text-amber-200 flex-1">
+                  ${state.navigation.cameraActive ? t('arLiveCam') : t('arSimNotice')}
+                </div>
+                <button onclick="startARCamera()" class="px-2.5 py-1.5 rounded-xl bg-[#065F46] text-white text-[11px] font-bold border border-white/30 shrink-0">
+                  ${state.navigation.cameraActive ? t('retryCamBtn') : t('openCamBtn')}
+                </button>
+              </div>
+              <div class="relative z-10 flex flex-col items-center justify-center my-auto">
+                <div class="w-20 h-20 rounded-full bg-[#065F46]/80 border-2 border-[#FACC15] flex items-center justify-center pulse-gold">
+                  <i data-lucide="${currentStep.icon}" class="w-11 h-11 text-[#FACC15]"></i>
+                </div>
+                <div class="mt-3 bg-black/75 px-4 py-1.5 rounded-full text-sm font-extrabold">
+                  ${currentStep.text} (${currentStep.dist} ${t('meterUnit')})
+                </div>
+              </div>
+              <div class="relative z-10 flex justify-between text-xs bg-black/60 px-3 py-1.5 rounded-xl">
+                <span>${currentStep.facility}</span>
+                <span>${remDist} ${t('meterUnit')}</span>
+              </div>
+            </div>
+          ` : `
+            <div id="nav-map" class="nav-map-box"></div>
+          `}
+
+          <div class="grid grid-cols-2 gap-3">
+            <button onclick="advanceNavStep()" class="btn-primary py-3.5 rounded-2xl font-bold text-sm flex items-center justify-center gap-2">
+              <i data-lucide="skip-forward" class="w-4 h-4"></i><span>${t('nextStep')}</span>
+            </button>
+            <button onclick="toggleNavSim()" class="py-3.5 rounded-2xl font-bold text-sm border border-[#065F46] ${state.navigation.simRunning ? 'bg-amber-100 text-amber-900' : 'bg-white text-[#065F46]'} flex items-center justify-center gap-2">
+              <i data-lucide="${state.navigation.simRunning ? 'pause' : 'play'}" class="w-4 h-4"></i>
+              <span>${state.navigation.simRunning ? t('pauseSim') : t('startSim')}</span>
+            </button>
+          </div>
+        </div>
+      `;
+
+      if (state.navigation.arMode && state.navigation.cameraActive && arCameraStream) {
+        const vid = document.getElementById('ar-video');
+        if (vid) { vid.srcObject = arCameraStream; vid.play().catch(() => {}); }
+      } else if (!state.navigation.arMode) {
+        const coordIdx = Math.min(idx, route.coords.length - 1);
+        setTimeout(() => {
+          if (state.mapMode === '3d') {
+            init3DMap('nav-map', { dest, routes: [route], selectedType: route.type, userPos: route.coords[coordIdx] });
+          } else {
+            initNavMap2D(dest, route, idx);
+          }
+        }, 60);
+      }
+    }
+
+    function initNavMap2D(dest, route, stepIdx) {
+      const el = document.getElementById('nav-map');
+      if (!el || typeof L === 'undefined') return;
+      if (navMapInstance) { navMapInstance.remove(); navMapInstance = null; }
+      const userPos = route.coords[Math.min(stepIdx, route.coords.length - 1)];
+      navMapInstance = L.map('nav-map').setView(userPos, 17);
+      if (!state.offline.isOffline) {
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles © Esri', maxZoom: 19 }).addTo(navMapInstance);
+      }
+      L.polyline(route.coords, { color: route.color, weight: 6 }).addTo(navMapInstance);
+      L.circleMarker(userPos, { radius: 9, color: '#FFFFFF', weight: 3, fillColor: '#065F46', fillOpacity: 1 }).addTo(navMapInstance);
+      L.marker([dest.lat, dest.lng]).addTo(navMapInstance);
+    }
+
+    window.toggleARMode = function() {
+      state.navigation.arMode = !state.navigation.arMode;
+      saveState();
+      if (state.navigation.arMode) {
+        window.startARCamera();
+      } else {
+        stopARCamera();
+        render();
+      }
+    };
+
+    window.advanceNavStep = function() {
+      const dest = DESTINATIONS.find(d => d.id === state.selectedDestinationId) || DESTINATIONS[0];
+      const route = computeSmartRoutes(dest).find(r => r.type === state.selectedRouteType);
+      if (state.navigation.stepIndex < route.steps.length - 1) {
+        state.navigation.stepIndex += 1;
+        speakText(route.steps[state.navigation.stepIndex].text);
+      } else {
+        state.navigation.stepIndex = 0;
+      }
+      saveState(); render();
+    };
+
+    window.toggleNavSim = function() {
+      if (state.navigation.simRunning) { clearInterval(simTimer); simTimer = null; state.navigation.simRunning = false; render(); }
+      else {
+        state.navigation.simRunning = true; render();
+        simTimer = setInterval(() => {
+          const dest = DESTINATIONS.find(d => d.id === state.selectedDestinationId) || DESTINATIONS[0];
+          const route = computeSmartRoutes(dest).find(r => r.type === state.selectedRouteType);
+          if (state.navigation.stepIndex < route.steps.length - 1) window.advanceNavStep();
+          else { clearInterval(simTimer); simTimer = null; state.navigation.simRunning = false; render(); }
+        }, 3200);
+      }
+    };
+
+    // --- F. SERVICES ---
+    function renderServices(container) {
+      const filters = [['all','الكل'],['elevator','المصاعد'],['ramp','المنحدرات'],['rest','الاستراحة'],['wc','دورات المياه'],['assembly','التجمع'],['support','مساندة']];
+      const filtered = FACILITIES.filter(f => (state.facilityFilter === 'all' || f.type === state.facilityFilter) && (!state.suitableOnly || f.wheelchair));
+
+      container.innerHTML = `
+        <header class="bg-white p-4 border-b border-[#E5E0D5]">
+          <h2 class="font-extrabold text-lg text-[#065F46]">${t('servicesTitle')}</h2>
+          <p class="text-xs text-gray-500">${t('servicesSub')}</p>
+        </header>
+        <div class="p-4 space-y-4">
+          <div id="services-map" class="map-box" style="height:230px"></div>
+          <div class="flex items-center justify-between bg-white p-3 rounded-xl border border-[#E5E0D5]">
+            <span class="text-xs font-bold text-gray-700">${t('suitableOnlyLabel')}</span>
+            <button onclick="toggleSuitableOnly()" class="w-11 h-6 rounded-full p-0.5 transition ${state.suitableOnly ? 'bg-[#065F46]' : 'bg-gray-300'}">
+              <div class="w-5 h-5 rounded-full bg-white transition transform ${state.suitableOnly ? '-translate-x-5' : 'translate-x-0'}"></div>
+            </button>
+          </div>
+          <div class="flex gap-2 overflow-x-auto pb-1">
+            ${filters.map(([id, lbl]) => `
+              <button onclick="setFacilityFilter('${id}')" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border ${state.facilityFilter === id ? 'bg-[#065F46] text-white border-[#065F46]' : 'bg-white text-gray-700 border-[#E5E0D5]'}">${lbl}</button>
+            `).join('')}
+          </div>
+          <div class="space-y-2.5">
+            ${filtered.map(f => `
+              <div class="bg-white p-3.5 rounded-2xl border border-[#E5E0D5] flex items-center justify-between">
+                <div>
+                  <div class="font-bold text-sm text-gray-800">${f.name}</div>
+                  <div class="text-xs text-gray-500 mt-0.5">${f.note}</div>
+                  <div class="flex gap-2 mt-1.5">
+                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#065F46] font-bold">${f.status}</span>
+                    ${f.wheelchair ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-[#F7F3EB] text-[#C8A24A] font-bold">${t('wheelchairTag')}</span>` : ''}
+                  </div>
+                </div>
+                <button onclick="navigateTo('routes')" class="px-3 py-2 rounded-xl bg-[#065F46] text-white text-xs font-bold shrink-0">${t('routeBtn')}</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      setTimeout(() => {
+        if (state.mapMode === '3d') init3DMap('services-map', { facilities: filtered });
+        else {
+          const el = document.getElementById('services-map');
+          if (!el || typeof L === 'undefined') return;
+          if (servicesMapInstance) { servicesMapInstance.remove(); servicesMapInstance = null; }
+          servicesMapInstance = L.map('services-map').setView([21.4216, 39.8262], 16);
+          if (!state.offline.isOffline) L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles © Esri', maxZoom: 19 }).addTo(servicesMapInstance);
+          filtered.forEach(f => L.circleMarker([f.lat, f.lng], { radius: 7, color: '#065F46', fillColor: '#C8A24A', fillOpacity: 0.9 }).addTo(servicesMapInstance).bindPopup(f.name));
+        }
+      }, 60);
+    }
+
+    window.setFacilityFilter = function(id) { state.facilityFilter = id; saveState(); render(); };
+    window.toggleSuitableOnly = function() { state.suitableOnly = !state.suitableOnly; saveState(); render(); };
+
+    // --- G. ASSISTANT ---
+    function renderAssistant(container) {
+      const quickQuestions = ['كيف أصل إلى الفندق؟', 'أين أقرب مصعد؟', 'أريد مسارًا مريحًا', 'أين أقرب نقطة استراحة؟', 'ما الطريق المناسب لمستخدم كرسي متحرك؟'];
+      container.innerHTML = `
+        <header class="bg-[#065F46] text-white p-4 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center"><i data-lucide="sparkles" class="w-5 h-5 text-[#FACC15]"></i></div>
+          <div><h2 class="font-extrabold text-base">${t('assistantTitle')}</h2><p class="text-[11px] text-emerald-200">${t('assistantSub')}</p></div>
+        </header>
+        <div class="flex-1 p-4 space-y-3 overflow-y-auto">
+          ${state.chatHistory.map(m => `
+            <div class="flex ${m.sender === 'user' ? 'justify-end' : 'justify-start'}">
+              <div class="max-w-[85%] p-3.5 rounded-2xl text-sm leading-relaxed ${m.sender === 'user' ? 'bg-[#065F46] text-white rounded-bl-sm' : 'bg-white border border-[#E5E0D5] text-gray-800 rounded-br-sm shadow-sm'}">
+                <div>${m.text}</div>
+                ${m.actionDestId ? `
+                  <button onclick="selectDestination('${m.actionDestId}')" class="mt-2.5 w-full py-2 px-3 rounded-xl bg-[#ECFDF5] text-[#065F46] font-bold text-xs flex items-center justify-center gap-1.5 border border-[#065F46]/20">
+                    <i data-lucide="route" class="w-3.5 h-3.5"></i><span>${t('showComfRoute')}</span>
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="p-3 bg-[#F7F3EB] border-t border-[#E5E0D5] space-y-2.5">
+          <div class="flex gap-2 overflow-x-auto pb-1">
+            ${quickQuestions.map(q => `<button onclick="sendAssistantMessage('${q}')" class="px-3 py-1.5 bg-white border border-[#E5E0D5] rounded-full text-xs font-bold text-[#065F46] whitespace-nowrap">${q}</button>`).join('')}
+          </div>
+          <div class="flex gap-2">
+            <button onclick="startVoiceInput()" class="p-3 rounded-2xl bg-white border border-[#E5E0D5] text-[#065F46]"><i data-lucide="mic" class="w-5 h-5"></i></button>
+            <input type="text" id="chat-input" onkeydown="if(event.key==='Enter') submitChatInput()" placeholder="${t('askPlaceholder')}" class="flex-1 px-4 py-2.5 rounded-2xl border border-[#E5E0D5] bg-white text-sm focus:outline-none" />
+            <button onclick="submitChatInput()" class="btn-primary px-4 rounded-2xl flex items-center justify-center"><i data-lucide="send" class="w-5 h-5"></i></button>
+          </div>
+        </div>
+      `;
+    }
+
+    window.submitChatInput = function() {
+      const input = document.getElementById('chat-input');
+      if (!input || !input.value.trim()) return;
+      const msg = input.value.trim(); input.value = '';
+      sendAssistantMessage(msg);
+    };
+
+    window.sendAssistantMessage = function(msg) {
+      state.chatHistory.push({ sender: 'user', text: msg });
+      const lower = msg.toLowerCase();
+      let reply = 'يمكنني توجيهك إلى المسجد الحرام أو إرشادك لأقرب مصعد أو نقطة استراحة حسب احتياجاتك.', actionDestId = null;
+      if (lower.includes('فندق') || lower.includes('hotel')) { reply = 'أقرب الفنادق المرجعية: أبراج الساعة (فيرمونت) مقابل باب الملك عبدالعزيز، وهيلتون جبل عمر.'; actionDestId = 'hotel_clock_tower'; }
+      else if (lower.includes('مصعد') || lower.includes('elevator')) { reply = 'أقرب مصعد هو «مصعد ساحة باب الملك عبدالعزيز (أ)» ويتسع لـ ٤ كراسٍ متحركة.'; actionDestId = 'haram_king_abdulaziz'; }
+      else if (lower.includes('استراحة') || lower.includes('rest')) { reply = 'تتوفر «نقطة استراحة الساحة الشرقية» و«استراحة كبار السن» عند باب المروة (٢٥).'; actionDestId = 'haram_marwah'; }
+      else if (lower.includes('كرسي') || lower.includes('wheelchair') || lower.includes('مريح')) { reply = 'نوصي بدخول المسجد الحرام عبر باب الملك عبدالعزيز (١) أو باب الملك فهد (٧٩) لتوفر المنحدرات والمصاعد.'; actionDestId = 'haram_king_abdulaziz'; }
+      state.chatHistory.push({ sender: 'bot', text: reply, actionDestId });
+      saveState(); render(); speakText(reply);
+    };
+
+    window.startVoiceInput = function() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { showToast('Voice', 'استخدم الإدخال النصي أو الأسئلة السريعة.', 'info'); return; }
+      try {
+        const rec = new SR(); rec.lang = state.lang === 'en' ? 'en-US' : 'ar-SA';
+        rec.onresult = e => sendAssistantMessage(e.results[0][0].transcript);
+        rec.start();
+      } catch (e) {}
+    };
+
+    // --- H. COMPANION ---
+    function renderCompanion(container) {
+      const comp = state.companion;
+      container.innerHTML = `
+        <header class="bg-white p-4 border-b border-[#E5E0D5]">
+          <h2 class="font-extrabold text-lg text-[#065F46]">${t('companionTitle')}</h2>
+          <p class="text-xs text-gray-500">${t('companionSub')}</p>
+        </header>
+        <div class="p-4 space-y-4">
+          <div class="bg-white rounded-2xl p-4 border-2 ${comp.sharing ? 'border-[#065F46]' : 'border-[#E5E0D5]'} shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <div class="font-extrabold text-sm">${comp.sharing ? t('sharingActive') : t('sharingStopped')}</div>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800">${comp.sharing ? `${comp.durationMin} ${t('minUnit')}` : '🔒'}</span>
+            </div>
+            ${comp.sharing ? `
+              <div id="companion-map" class="map-box mb-3" style="height:180px"></div>
+              <button onclick="stopSharingNow()" class="w-full py-3 rounded-xl bg-red-600 text-white font-extrabold text-sm">${t('stopSharingNow')}</button>
+            ` : `
+              <div class="grid grid-cols-3 gap-2 mb-3">
+                ${[15, 60, 240].map(m => `<button onclick="setShareDuration(${m})" class="py-2 rounded-xl text-xs font-bold border ${comp.durationMin === m ? 'bg-[#065F46] text-white border-[#065F46]' : 'bg-[#F7F3EB] text-gray-700 border-[#E5E0D5]'}">${m} ${t('minUnit')}</button>`).join('')}
+              </div>
+              <button onclick="requestConsentToShare()" class="btn-primary w-full py-3 rounded-xl font-extrabold text-sm">${t('startSharingConsent')}</button>
+            `}
+          </div>
+          <div class="card-beige rounded-2xl p-4 flex items-center justify-between">
+            <div><div class="text-xs text-gray-500 font-bold">${t('inviteCodeLabel')}</div><div class="text-lg font-extrabold text-[#065F46]">${comp.inviteCode}</div></div>
+            <button onclick="copyInviteCode()" class="px-3.5 py-2 rounded-xl bg-white border border-[#E5E0D5] text-xs font-bold text-[#065F46]">${t('copyInvite')}</button>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-[#E5E0D5] space-y-2">
+            <div class="font-extrabold text-sm text-[#065F46]">${t('registeredCompanions')}</div>
+            ${comp.companions.map(c => `
+              <div class="flex items-center justify-between py-2 border-b last:border-0 border-gray-100">
+                <div><div class="font-bold text-sm">${c.name}</div><div class="text-xs text-gray-500">${c.relation} • ${c.status}</div></div>
+                ${!c.accepted ? `<button onclick="acceptCompanion('${c.id}')" class="px-3 py-1.5 rounded-lg bg-[#ECFDF5] text-[#065F46] text-xs font-bold">قبول</button>` : '<span class="text-xs font-bold text-emerald-700">✓</span>'}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      if (comp.sharing) {
+        setTimeout(() => {
+          const el = document.getElementById('companion-map');
+          if (!el || typeof L === 'undefined') return;
+          if (companionMapInstance) { companionMapInstance.remove(); companionMapInstance = null; }
+          companionMapInstance = L.map('companion-map').setView([state.currentLocation.lat, state.currentLocation.lng], 16);
+          if (!state.offline.isOffline) L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles © Esri', maxZoom: 19 }).addTo(companionMapInstance);
+          L.circleMarker([state.currentLocation.lat, state.currentLocation.lng], { radius: 9, color: '#065F46', fillColor: '#10B981', fillOpacity: 1 }).addTo(companionMapInstance);
+        }, 60);
+      }
+    }
+
+    window.setShareDuration = function(m) { state.companion.durationMin = m; saveState(); render(); };
+    window.requestConsentToShare = function() {
+      openModal(`
+        <h3 class="font-extrabold text-base text-[#065F46] mb-2">${t('startSharingConsent')}</h3>
+        <p class="text-xs text-gray-600 mb-4">${t('companionSub')}</p>
+        <div class="flex gap-2">
+          <button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl border border-gray-300 text-xs font-bold">${t('prevBtn')}</button>
+          <button onclick="confirmStartSharing()" class="btn-primary flex-1 py-2.5 rounded-xl text-xs font-bold">✓</button>
+        </div>
+      `);
+    };
+    window.confirmStartSharing = function() {
+      closeModal(); state.companion.sharing = true; state.companion.consentGiven = true;
+      state.companion.lastUpdated = new Date().toLocaleTimeString();
+      saveState(); render();
+    };
+    window.stopSharingNow = function() { state.companion.sharing = false; saveState(); render(); showToast(t('sharingStopped'), '', 'warn'); };
+    window.acceptCompanion = function(id) { const c = state.companion.companions.find(x => x.id === id); if (c) { c.accepted = true; c.status = '✓'; saveState(); render(); } };
+    window.copyInviteCode = function() {
+      const code = state.companion.inviteCode;
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).catch(() => {});
+      showToast(t('copyInvite'), code, 'success');
+    };
+
+    // --- I. SETTINGS ---
+    function renderSettings(container) {
+      container.innerHTML = `
+        <header class="bg-white p-4 border-b border-[#E5E0D5]"><h2 class="font-extrabold text-lg text-[#065F46]">${t('settingsTitle')}</h2></header>
+        <div class="p-4 space-y-4">
+          <div class="bg-white rounded-2xl p-4 border border-[#E5E0D5] space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="font-extrabold text-sm text-[#065F46]">${t('activeProfile')}</div>
+              <button onclick="state.onboardingStep = 1; navigateTo('onboarding')" class="text-xs font-bold text-[#C8A24A] underline">${t('editBtn')}</button>
+            </div>
+            <input type="text" value="${state.profile.name || ''}" onchange="updatePref('name', this.value)" placeholder="${t('defaultGuestName')}" class="w-full p-2.5 rounded-xl border border-[#E5E0D5] text-sm" />
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 border border-[#E5E0D5] space-y-3">
+            <div class="font-extrabold text-sm text-[#065F46]">${t('selectLang')}</div>
+            <div class="grid grid-cols-4 gap-1.5">
+              ${LANG_LIST.map(l => `<button onclick="setLanguage('${l.code}')" class="py-2 rounded-xl text-[11px] font-bold border ${state.lang === l.code ? 'bg-[#065F46] text-white border-[#065F46]' : 'bg-[#F7F3EB] text-gray-700 border-[#E5E0D5]'}">${l.label}</button>`).join('')}
+            </div>
+            <div>
+              <label class="text-xs text-gray-500 block mb-1.5">${t('fontSize')}</label>
+              <div class="grid grid-cols-3 gap-2">
+                ${[['normal',t('fontNormal')],['large',t('fontLarge')],['xlarge',t('fontXLarge')]].map(([v, l]) => `<button onclick="updatePref('fontSize', '${v}')" class="py-2 rounded-xl text-xs font-bold border ${state.profile.fontSize === v ? 'bg-[#065F46] text-white border-[#065F46]' : 'bg-[#F7F3EB] text-gray-700 border-[#E5E0D5]'}">${l}</button>`).join('')}
+              </div>
+            </div>
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-sm font-bold">${t('contrastLabel')}</span>
+              <button onclick="updatePref('highContrast', ${!state.profile.highContrast})" class="w-12 h-7 rounded-full p-1 transition ${state.profile.highContrast ? 'bg-[#065F46]' : 'bg-gray-300'}"><div class="w-5 h-5 rounded-full bg-white transition transform ${state.profile.highContrast ? '-translate-x-5' : 'translate-x-0'}"></div></button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 border border-[#E5E0D5] space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="font-extrabold text-sm text-[#065F46]">${t('offlineManagerTitle')}</div>
+              <button onclick="toggleOfflineMode()" class="text-xs font-bold px-2.5 py-1 rounded-lg ${state.offline.isOffline ? 'bg-amber-100 text-amber-900' : 'bg-[#ECFDF5] text-[#065F46]'}">${state.offline.isOffline ? t('offlineActive') : t('offlineReady')}</button>
+            </div>
+            ${state.offline.packs.map(p => `
+              <div class="flex items-center justify-between py-2 border-b last:border-0 border-gray-100">
+                <div><div class="font-bold text-xs">${p.name}</div><div class="text-[11px] text-gray-500">${p.size} • ${p.lastUpdated}</div></div>
+                <button onclick="togglePack('${p.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold ${p.downloaded ? 'bg-gray-100 text-gray-700' : 'bg-[#065F46] text-white'}">${p.downloaded ? '✕' : '↓'}</button>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 border border-red-200 space-y-2">
+            <div class="font-extrabold text-sm text-red-700">${t('privacyTitle')}</div>
+            <button onclick="confirmDeleteProfile()" class="w-full py-2.5 rounded-xl bg-red-50 text-red-700 font-bold text-xs border border-red-200">${t('deleteProfileBtn')}</button>
+          </div>
+        </div>
+      `;
+    }
+
+    window.toggleOfflineMode = function() { state.offline.isOffline = !state.offline.isOffline; saveState(); render(); };
+    window.openOfflineModal = function() {
+      openModal(`
+        <h3 class="font-extrabold text-base text-[#065F46] mb-2">${t('offlineManagerTitle')}</h3>
+        <div class="space-y-2 mb-4">${state.offline.packs.map(p => `<div class="p-2.5 rounded-xl bg-[#F7F3EB] text-xs flex justify-between"><span class="font-bold">${p.name}</span><span>${p.downloaded ? '✓' : '—'}</span></div>`).join('')}</div>
+        <button onclick="closeModal(); navigateTo('settings')" class="btn-primary w-full py-2.5 rounded-xl text-xs font-bold">${t('settingsTitle')}</button>
+      `);
+    };
+    window.togglePack = function(id) {
+      const p = state.offline.packs.find(x => x.id === id);
+      if (p) { p.downloaded = !p.downloaded; p.lastUpdated = p.downloaded ? '2026-12-05' : '—'; saveState(); render(); }
+    };
+    window.confirmDeleteProfile = function() {
+      openModal(`
+        <h3 class="font-extrabold text-base text-red-700 mb-2">${t('deleteProfileBtn')}</h3>
+        <div class="flex gap-2 mt-4">
+          <button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl border border-gray-300 text-xs font-bold">${t('prevBtn')}</button>
+          <button onclick="deleteProfileNow()" class="flex-1 py-2.5 rounded-xl bg-red-600 text-white text-xs font-bold">✓</button>
+        </div>
+      `);
+    };
+    window.deleteProfileNow = function() {
+      closeModal();
+      try { localStorage.removeItem('morafeq_app_state_v2'); } catch (e) {}
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      render();
+    };
+
+    // =========================================================
+    // 8. INIT
+    // =========================================================
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => navigateTo(btn.dataset.nav)));
+    function safeInit() {
+      try { render(); } catch (err) {
+        var sc = document.getElementById('screen-container');
+        if (sc) sc.innerHTML = '<div style="padding:24px;text-align:center;color:#991b1b"><h3>حدث خطأ</h3><pre style="font-size:12px">' + (err && err.message ? err.message : err) + '</pre></div>';
+      }
+    }
+    if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', safeInit);
+    else safeInit();
+  </script>
+</body>
+</html>
